@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="한국어 개인 기록 PWA. 로컬 데모와 승인된 사용자의 Firebase 동기화를 지원합니다.">
+  <title>JenBiz Tracker · 새 PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/firebase-sdk.js" defer></script>
+  <script src="./db.js" defer></script>
+  <script src="./firebase-adapter.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img">
+          <rect x="5" y="9" width="38" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3"/>
+          <path d="M12 18h24M15 29h9M15 34h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="34" cy="30" r="4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1>JenBiz Tracker</h1>
+        <p>새 PWA · 안전한 기록 관리</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="connectionStatus" class="status-pill">확인 중</span>
+      <button id="signOutButton" class="button secondary small" type="button" hidden>로그아웃</button>
+      <button id="installButton" class="button secondary small" type="button" hidden>앱 설치</button>
+    </div>
+  </header>
+
+  <section id="authPanel" class="auth-panel card" aria-labelledby="authTitle" hidden>
+    <div class="card-heading">
+      <div>
+        <p class="eyebrow">PRIVATE ACCESS</p>
+        <h2 id="authTitle">승인된 사용자 로그인</h2>
+      </div>
+    </div>
+    <p class="help-text">승인된 계정으로 로그인해야 기록을 볼 수 있습니다. 회원가입은 제공하지 않습니다.</p>
+    <form id="authForm" class="stack-form">
+      <label class="field">이메일
+        <input type="email" id="authEmail" autocomplete="username" required>
+      </label>
+      <label class="field">비밀번호
+        <input type="password" id="authPassword" autocomplete="current-password" required>
+      </label>
+      <p id="authError" class="form-error" role="alert" hidden></p>
+      <button class="button primary full-width" type="submit">로그인</button>
+    </form>
+    <div class="button-row auth-actions">
+      <button id="forgotPasswordButton" class="button ghost small" type="button">비밀번호 재설정</button>
+      <button id="authSignOutButton" class="button secondary small" type="button" hidden>로그아웃</button>
+    </div>
+  </section>
+
+  <div id="demoBanner" class="demo-banner" hidden>
+    <strong>데모 모드</strong>
+    <span>현재 화면의 예시 데이터는 실제 기록이 아닙니다. 데이터 관리에서 예시만 지울 수 있습니다.</span>
+    <button class="text-button" type="button" data-go="data">데이터 관리</button>
+  </div>
+
+  <nav class="tab-nav" aria-label="주요 메뉴">
+    <button class="tab-button active" type="button" data-tab="today">오늘</button>
+    <button class="tab-button" type="button" data-tab="income">수입</button>
+    <button class="tab-button" type="button" data-tab="expense">지출</button>
+    <button class="tab-button" type="button" data-tab="fixed">고정지출</button>
+    <button class="tab-button" type="button" data-tab="stats">통계</button>
+    <button class="tab-button" type="button" data-tab="data">데이터</button>
+  </nav>
+
+  <main class="app-main">
+    <section class="tab-panel active" id="panel-today" data-panel="today">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">DASHBOARD</p>
+          <h2>오늘의 흐름</h2>
+        </div>
+        <label class="date-control">기준 날짜
+          <input type="date" id="dashboardDate">
+        </label>
+      </div>
+      <div id="dashboardSummary" class="summary-grid"></div>
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-heading"><h3>빠른 입력</h3></div>
+          <div class="quick-actions">
+            <button class="button primary" type="button" data-go="income">수입 기록</button>
+            <button class="button secondary" type="button" data-go="expense">지출 기록</button>
+            <button class="button ghost" type="button" data-go="fixed">고정지출 관리</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-heading"><h3>최근 활동</h3></div>
+          <div id="recentActivity" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-income" data-panel="income" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">INCOME</p>
+          <h2>수입 기록</h2>
+        </div>
+        <p class="page-description">날짜를 선택하면 같은 날짜의 수입을 수정할 수 있습니다.</p>
+      </div>
+      <form id="incomeForm" class="card form-card">
+        <div class="form-grid">
+          <label class="field">날짜
+            <input type="date" id="incomeDate" required>
+          </label>
+        </div>
+        <fieldset class="method-fieldset">
+          <legend>결제 수단별 금액</legend>
+          <div class="method-grid">
+            <label class="field">현금 (Cash)
+              <input type="number" id="incomeCash" min="0" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <label class="field">Venmo
+              <input type="number" id="incomeVenmo" min="0" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <label class="field">Zelle
+              <input type="number" id="incomeZelle" min="0" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <label class="field">Check
+              <input type="number" id="incomeCheck" min="0" step="0.01" inputmode="decimal" value="0">
+            </label>
+          </div>
+        </fieldset>
+        <div class="form-footer">
+          <div class="total-preview">합계 <strong id="incomeTotalPreview">$0.00</strong></div>
+          <button class="button primary" type="submit">수입 저장</button>
+        </div>
+      </form>
+      <div class="card">
+        <div class="card-heading">
+          <h3>수입 목록</h3>
+          <label class="inline-field">날짜
+            <input type="date" id="incomeListDate">
+          </label>
+        </div>
+        <div id="incomeList" class="list"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-expense" data-panel="expense" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">EXPENSE</p>
+          <h2>지출 기록</h2>
+        </div>
+        <p class="page-description">항목별로 나눠 기록하고, 나중에 수정·삭제할 수 있습니다.</p>
+      </div>
+      <form id="expenseForm" class="card form-card">
+        <div class="form-grid three-columns">
+          <label class="field">날짜
+            <input type="date" id="expenseDate" required>
+          </label>
+          <label class="field">항목
+            <select id="expenseCategory" required>
+              <option value="Fixed Expenses">고정지출</option>
+              <option value="Materials">재료비</option>
+              <option value="Gas & Fuel">가스 · 유류비</option>
+              <option value="Meals">식비</option>
+              <option value="Supplies">소모품</option>
+              <option value="Other">기타</option>
+            </select>
+          </label>
+          <label class="field">금액 (USD)
+            <input type="number" id="expenseAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+          </label>
+        </div>
+        <label class="field">메모 (선택)
+          <input type="text" id="expenseNote" maxlength="500" placeholder="기록할 내용을 입력하세요">
+        </label>
+        <div class="form-footer">
+          <button id="cancelExpenseEdit" class="button ghost" type="button" hidden>수정 취소</button>
+          <button class="button danger" type="submit">지출 저장</button>
+        </div>
+      </form>
+      <div class="card">
+        <div class="card-heading">
+          <h3>지출 목록</h3>
+          <label class="inline-field">날짜
+            <input type="date" id="expenseListDate">
+          </label>
+        </div>
+        <div id="expenseList" class="list"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-fixed" data-panel="fixed" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">FIXED EXPENSES</p>
+          <h2>고정지출</h2>
+        </div>
+        <p class="page-description">매달 반복되는 항목을 templates로 관리하고 월별로 적용합니다.</p>
+      </div>
+      <div class="grid-two fixed-layout">
+        <div class="card">
+          <div class="card-heading"><h3>반복 항목 템플릿</h3></div>
+          <form id="fixedTemplateForm" class="stack-form">
+            <input type="hidden" id="fixedTemplateId">
+            <label class="field">항목명
+              <input type="text" id="fixedTemplateItem" maxlength="120" placeholder="예: 예시 고정비 A" required>
+            </label>
+            <label class="field">금액 (USD)
+              <input type="number" id="fixedTemplateAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </label>
+            <div class="form-footer">
+              <button id="cancelFixedTemplateEdit" class="button ghost" type="button" hidden>수정 취소</button>
+              <button class="button primary" type="submit">템플릿 저장</button>
+            </div>
+          </form>
+          <div id="fixedTemplateList" class="list"></div>
+        </div>
+        <div class="card">
+          <div class="card-heading"><h3>월별 적용</h3></div>
+          <label class="field">적용할 월
+            <input type="month" id="fixedMonth">
+          </label>
+          <button id="applyFixedButton" class="button primary full-width" type="button">선택한 월에 고정지출 적용</button>
+          <p class="help-text">같은 월을 다시 적용해도 expenses에 중복 행이 생기지 않도록 기록 ID를 사용합니다.</p>
+          <div id="fixedApplicationList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-stats" data-panel="stats" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">SUMMARY</p>
+          <h2>월간 · 연간 요약</h2>
+        </div>
+        <div class="stats-controls">
+          <label class="field">월
+            <input type="month" id="statsMonth">
+          </label>
+          <label class="field">연도
+            <input type="number" id="statsYear" min="2000" max="2100" step="1">
+          </label>
+        </div>
+      </div>
+      <div id="monthlySummary"></div>
+      <div class="card">
+        <div class="card-heading"><h3>연간 요약</h3></div>
+        <div id="annualSummary" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-data" data-panel="data" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">DATA</p>
+          <h2>데이터 관리</h2>
+        </div>
+        <p class="page-description">실제 데이터 연결 전에는 로컬 데모로 동작합니다.</p>
+      </div>
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-heading"><h3>로컬 백업</h3></div>
+          <p class="help-text">JSON 파일로 내보내거나 가져올 수 있습니다. 백업 파일은 GitHub나 채팅에 올리지 마세요.</p>
+          <div class="button-row">
+            <button id="exportBackupButton" class="button secondary" type="button">백업 파일 내보내기</button>
+            <label class="button secondary file-button">백업 파일 가져오기
+              <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
+            </label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-heading"><h3>저장 상태</h3></div>
+          <p id="storageStatus" class="help-text">저장소를 확인하는 중입니다.</p>
+          <p class="help-text">이 버전은 브라우저의 IndexedDB에 기록을 저장합니다. 기기를 바꾸면 백업 파일로 옮겨야 합니다.</p>
+        </div>
+      </div>
+      <div class="card danger-zone">
+        <div class="card-heading"><h3>데모 데이터 정리</h3></div>
+        <p class="help-text">처음부터 포함된 예시로 표시된 기록만 삭제합니다. 직접 입력하거나 수정한 기록은 유지됩니다.</p>
+        <button id="clearDemoButton" class="button danger" type="button">데모 데이터만 지우기</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">JenBiz Tracker PWA · 로컬 데모와 승인된 Firebase 사용을 지원합니다.</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
