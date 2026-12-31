@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JenBiz Tracker — Income &amp; Expense PWA</title>
+
+<meta name="description" content="JenBiz Tracker — a mobile-first income, expense and profit tracker PWA for small businesses. Demo data only.">
+<meta name="theme-color" content="#10b981">
+<meta name="color-scheme" content="light">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="JenBiz">
+
+<!-- Social preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JenBiz Tracker">
+<meta property="og:title" content="JenBiz Tracker — Income &amp; Expense PWA">
+<meta property="og:description" content="Mobile-first income, expense and profit tracker for small businesses.">
+<meta property="og:image" content="icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+<!-- Visual demo only. All amounts are fake. No real financial data is included. -->
+
+<header class="header">
+  <div class="header-brand">
+    <img class="header-logo header-logo-image" src="icons/icon-192.png" width="36" height="36" alt="JenBiz">
+    <h1>JenBiz Tracker</h1>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<main class="screen active" id="screen-home">
+  <div class="update-banner" id="updateBanner" role="status" aria-live="polite" hidden>
+    <div class="update-banner-text">
+      <div class="update-banner-title">🎉 앱이 업데이트되었습니다</div>
+      <div class="update-banner-meta" id="updateBannerTime">업데이트: —</div>
+    </div>
+    <button class="update-banner-close" id="updateBannerClose" aria-label="Close">✕</button>
+  </div>
+  <div class="loading" id="homeLoading">
+    <div class="spinner"></div>
+    <p>Loading financial dashboard...</p>
+  </div>
+  <div id="homeContent" style="display:none;"></div>
+</main>
+
+<main class="screen" id="screen-income">
+  <div class="card">
+    <div class="card-title-bar" style="margin-bottom:5px;">
+      <span class="card-title">Select Date</span>
+    </div>
+    <input type="date" class="form-input" id="incomeDate">
+  </div>
+
+  <div class="card">
+    <div class="card-title-bar" style="margin-bottom:3px;">
+      <span class="card-title">Payment Methods</span>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px; font-weight:600;">
+      Tap a payment method below to input earnings
+    </p>
+    <div class="method-grid" id="incomeMethods"></div>
+  </div>
+
+  <div class="card">
+    <div class="stat-row" style="margin-bottom:0;">
+      <div class="stat-card profit" style="width:100%;">
+        <div class="stat-label">Daily Income Total</div>
+        <div class="stat-value text-primary" id="incomeTotal">$0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary mt-8" id="saveIncomeBtn" onclick="saveIncome()">
+    Save Income Record
+  </button>
+</main>
+
+<main class="screen" id="screen-expense">
+  <div class="card">
+    <div class="card-title-bar" style="margin-bottom:5px;">
+      <span class="card-title">Select Date</span>
+    </div>
+    <input type="date" class="form-input" id="expenseDate">
+  </div>
+
+  <div class="card">
+    <div class="card-title-bar" style="margin-bottom:3px;">
+      <span class="card-title">Expense Categories</span>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px; font-weight:600;">
+      Tap a category below to input expense amount
+    </p>
+    <div class="category-list" id="expenseCategories"></div>
+  </div>
+
+  <div class="card">
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label" for="expenseNote">Notes (Optional)</label>
+      <input type="text" class="form-input" id="expenseNote" placeholder="Enter memo or transaction details">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stat-row" style="margin-bottom:0;">
+      <div class="stat-card expense" style="width:100%;">
+        <div class="stat-label">Daily Expense Total</div>
+        <div class="stat-value text-danger" id="expenseTotal">$0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-success mt-8" id="saveExpenseBtn" onclick="saveExpense()">
+    Save Expense Record
+  </button>
+
+  <button class="btn btn-outline mt-12" onclick="showFixedExpenseModal()">
+    Apply Monthly Fixed Expenses
+  </button>
+</main>
+
+<main class="screen" id="screen-monthly">
+  <div class="month-selector" id="monthSelector">
+    <button onclick="changeMonth(-1)">Prev</button>
+    <div class="month-label" id="monthLabel">Month Year</div>
+    <button onclick="changeMonth(1)">Next</button>
+  </div>
+
+  <div class="loading" id="monthlyLoading">
+    <div class="spinner"></div>
+    <p>Loading monthly summary...</p>
+  </div>
+  <div id="monthlyContent" style="display:none;"></div>
+</main>
+
+<main class="screen" id="screen-yearly">
+  <div class="month-selector" id="yearSelector">
+    <button onclick="changeYear(-1)">Prev</button>
+    <div class="month-label" id="yearLabel">Year</div>
+    <button onclick="changeYear(1)">Next</button>
+  </div>
+
+  <div class="loading" id="yearlyLoading">
+    <div class="spinner"></div>
+    <p>Loading annual overview...</p>
+  </div>
+  <div id="yearlyContent" style="display:none;"></div>
+</main>
+
+<main class="screen" id="screen-settings">
+  <div class="card settings-card">
+    <div class="card-title-bar"><span class="card-title">App Info</span></div>
+    <div class="settings-app-row">
+      <img src="icons/icon-192.png" class="settings-logo" alt="JenBiz">
+      <div class="settings-app-main">
+        <div class="settings-app-name">JenBiz Tracker</div>
+        <div class="settings-version-row">
+          <span class="settings-version-badge" id="appVersion">v1.1.0</span>
+          <span class="settings-demo-badge">DEMO</span>
+        </div>
+      </div>
+    </div>
+    <div class="settings-update-meta" id="appUpdateTime">업데이트: —</div>
+    <div class="settings-divider"></div>
+    <ul class="settings-list">
+      <li class="settings-item"><span>Mode</span><span class="settings-item-value">Demo · no real data</span></li>
+      <li class="settings-item"><span>Offline</span><span class="settings-item-value">Service Worker</span></li>
+      <li class="settings-item"><span>Platform</span><span class="settings-item-value">PWA · Installable</span></li>
+    </ul>
+    <p class="settings-footnote">실제 재무 데이터는 어디에도 저장되지 않습니다.<br>모든 수치는 화면 확인용 가짜 데이터입니다.</p>
+  </div>
+</main>
+
+<nav class="bottom-nav">
+<button class="nav-item active" data-screen="home" onclick="switchScreen('home')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12l2-2m0 0l7-7 7 7M5
+10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0
+011 1v4a1 1 0 01-1 1"/></svg>
+</div>
+<span>Home</span>
+</button>
+<button class="nav-item" data-screen="income" onclick="switchScreen('income')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 6v12m-8-8h16M4
+4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+</div>
+<span>Income</span>
+</button>
+<button class="nav-item" data-screen="monthly" onclick="switchScreen('monthly')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 7V3m8 4V3m-9 8h10M5
+21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+</div>
+<span>Monthly</span>
+</button>
+<button class="nav-item" data-screen="expense" onclick="switchScreen('expense')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3h18M9 9l-3 3m3-3l3
+3m6-6H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2z"/></svg>
+</div>
+<span>Expenses</span>
+</button>
+<button class="nav-item" data-screen="yearly" onclick="switchScreen('yearly')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 19v-6a2 2 0
+00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0
+002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+</div>
+<span>Yearly</span>
+</button>
+<button class="nav-item" data-screen="settings" onclick="switchScreen('settings')">
+<div class="nav-icon-wrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</div>
+<span>Settings</span>
+</button>
+</nav>
+
+<div class="modal-overlay" id="fixedExpenseModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Apply Monthly Fixed Expenses</h2>
+      <button class="modal-close" onclick="closeFixedExpenseModal()" title="Close">X</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="fixedExpenseMonth">Select Target Month</label>
+      <input type="month" class="form-input" id="fixedExpenseMonth">
+    </div>
+    <div class="card mt-8" style="padding:8px;">
+      <table class="data-table">
+        <thead><tr><th>Item</th><th>Amount</th></tr></thead>
+        <tbody id="fixedExpenseList"></tbody>
+        <tfoot><tr class="total-row"><td>Total</td><td id="fixedExpenseTotal">$0.00</td></tr></tfoot>
+      </table>
+    </div>
+    <button class="btn btn-primary mt-12" onclick="applyFixedExpenses()">
+      Apply to Selected Month
+    </button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="amountModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="amountModalTitle">Enter Amount</h2>
+      <button class="modal-close" onclick="closeAmountModal()" title="Close">X</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="amountInput">Amount ($)</label>
+      <input type="number" class="form-input amount-input" id="amountInput" placeholder="0.00" inputmode="decimal" step="0.01">
+    </div>
+    <button class="btn btn-primary mt-12" onclick="confirmAmount()">
+      Confirm Amount
+    </button>
+    <button class="btn btn-outline mt-8" onclick="clearAmount()">
+      Reset to $0.00
+    </button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="dayEditModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="dayEditModalTitle">Edit Day Income</h2>
+      <button class="modal-close" onclick="closeDayEditModal()" title="Close">X</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px; font-weight:600;">
+      Tap a payment method below to update that day's earnings.
+    </p>
+    <div class="method-grid" id="dayEditMethods"></div>
+    <div class="card mt-12" style="padding:8px;">
+      <div class="stat-row" style="margin-bottom:0;">
+        <div class="stat-card profit" style="width:100%;">
+          <div class="stat-label">Day Income Total</div>
+          <div class="stat-value text-primary" id="dayEditTotal">$0.00</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-12" id="dayEditSaveBtn" onclick="saveDayEdit()">
+      Save Changes
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="version.js" defer></script>
+<script src="app.js" defer></script>
+</body>
