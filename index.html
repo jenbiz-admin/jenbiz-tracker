@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JenBiz Tracker — Income &amp; Expense PWA</title>
 
-<meta name="description" content="JenBiz Tracker — a mobile-first income, expense and profit tracker PWA for small businesses. Demo data only.">
+<meta name="description" content="JenBiz Tracker — a mobile-first income, expense and profit tracker PWA. Your data stays on your device.">
 <meta name="theme-color" content="#10b981">
 <meta name="color-scheme" content="light">
 
@@ -30,7 +30,7 @@
 </head>
 
 <body>
-<!-- Visual demo only. All amounts are fake. No real financial data is included. -->
+<!-- Local-first PWA. All data lives in the device's IndexedDB and never leaves the device. -->
 
 <header class="header">
   <div class="header-brand">
@@ -166,19 +166,41 @@
       <div class="settings-app-main">
         <div class="settings-app-name">JenBiz Tracker</div>
         <div class="settings-version-row">
-          <span class="settings-version-badge" id="appVersion">v1.1.0</span>
-          <span class="settings-demo-badge">DEMO</span>
+          <span class="settings-version-badge" id="appVersion">v1.2.0</span>
+          <span class="settings-status-badge">LOCAL</span>
         </div>
       </div>
     </div>
     <div class="settings-update-meta" id="appUpdateTime">업데이트: —</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title-bar"><span class="card-title">Your Data</span></div>
+    <div id="dataStats" class="data-stats"></div>
     <div class="settings-divider"></div>
-    <ul class="settings-list">
-      <li class="settings-item"><span>Mode</span><span class="settings-item-value">Demo · no real data</span></li>
-      <li class="settings-item"><span>Offline</span><span class="settings-item-value">Service Worker</span></li>
-      <li class="settings-item"><span>Platform</span><span class="settings-item-value">PWA · Installable</span></li>
-    </ul>
-    <p class="settings-footnote">실제 재무 데이터는 어디에도 저장되지 않습니다.<br>모든 수치는 화면 확인용 가짜 데이터입니다.</p>
+
+    <div class="import-block">
+      <label class="import-label" for="importIncome">수입 CSV</label>
+      <input type="file" id="importIncome" class="import-input" accept=".csv,text/csv" onchange="onImportFile(this, 'income')">
+      <p class="import-hint">Income.csv — Date, Venmo, Zelle, Check, Cash, Total</p>
+    </div>
+    <div class="import-block">
+      <label class="import-label" for="importExpense">지출 CSV</label>
+      <input type="file" id="importExpense" class="import-input" accept=".csv,text/csv" onchange="onImportFile(this, 'expense')">
+      <p class="import-hint">Expense.csv — Date, Category, Amount, Note</p>
+    </div>
+    <div class="import-block">
+      <label class="import-label" for="importFixed">고정비 CSV</label>
+      <input type="file" id="importFixed" class="import-input" accept=".csv,text/csv" onchange="onImportFile(this, 'fixedExpenses')">
+      <p class="import-hint">Fixed.csv — Month, Item, Amount</p>
+    </div>
+
+    <div class="import-actions">
+      <button class="btn btn-primary" onclick="exportAllData()">내보내기 (CSV)</button>
+      <button class="btn btn-outline" onclick="loadDemoData()">데모 데이터 추가</button>
+      <button class="btn btn-danger" onclick="clearAllData()">데이터 삭제</button>
+    </div>
+    <p class="settings-footnote" style="text-align:left">⚠️ 데이터는 이 기기(IndexedDB)에만 저장됩니다. 백업은 내보내기를 이용해 주세요. GitHub에는 절대 포함되지 않습니다.</p>
   </div>
 </main>
 
@@ -297,5 +319,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="version.js" defer></script>
+<script src="db.js" defer></script>
 <script src="app.js" defer></script>
 </body>

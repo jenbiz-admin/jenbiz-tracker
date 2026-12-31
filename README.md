@@ -5,19 +5,20 @@
 </p>
 
 <p align="center">
-  <strong>소상공인을 위한 수입 · 지출 · 순이익 트래커 (모바일 퍼스트 PWA)</strong><br>
-  A mobile-first income / expense / profit tracker PWA.
+  <strong>소상공인을 위한 수입 · 지출 · 순이익 트래커 (모바일 퍼스트 · 로컬 전용)</strong><br>
+  A mobile-first income / expense / profit tracker PWA that never uploads your data.
 </p>
 
 <p align="center">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-10b981">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20(zero--dependency)-blue">
+  <img alt="Privacy" src="https://img.shields.io/badge/privacy-local%20only-red">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
 
-> ⚠️ **데모 데이터 안내** — 이 저장소의 모든 금액은 화면 확인용 가짜 데이터입니다.
-> 서버, 로그인, 결제, 실제 재무 데이터 저장/전송 기능은 포함되어 있지 않습니다.
-> 모든 금액은 데모용 가짜 데이터입니다. (No backend, no real financial data.)
+> 🔒 **개인정보 안내** — 모든 데이터는 **이 기기(IndexedDB)에만** 저장됩니다.
+> 서버로 전송되지 않고, 코드나 이 레포에는 실제 데이터가 포함되지 않습니다.
+> 클라우드·요청 없이 컴퓨터/휴대폰 안에만 존재합니다.
 
 ---
 
@@ -31,24 +32,23 @@
 
 ## 주요 기능 · Features
 
-- **5개 화면**: Home / Income / Expense / Monthly / Yearly — 하단 탭으로 전환
-- **Home**: 오늘의 수입·지출·순이익, 이번 주 일별 수입, 주간 요약, 월간 성과, 결제수단별·카테고리별 막대 그래프
+- **6개 화면**: Home / Income / Expense / Monthly / Yearly / Settings
+- **Home**: 오늘의 수입·지출·순이익, 일별 수입, 주간 요약, 월간 성과, 결제수단별·카테고리별 막대 그래프
 - **Income**: Cash / Venmo / Zelle / Check 4가지 결제수단별 금액 입력 (모달 + 자동 합계)
 - **Expense**: Fixed Expenses / Materials / Gas & Fuel / Meals / Supplies / Other 6개 카테고리별 입력 + 메모
 - **Monthly**: 월간 합계, 최근 거래 12일, 요일별 평균 순이익 분석, 월 이동
 - **Yearly**: 연간 합계, 월별 비교 차트, 최고의 달, 결제수단별/카테고리별 연간 집계, 연도 이동
-- **Settings**: 앱 버전 표시 + 업데이트 시각을 미국 동부 시간(필라델피아 기준)으로 표시
-- **업데이트 안내**: 버전 업데이트 후 첫 실행 시 홈 화면 상단에 '업데이트되었습니다' 배너
-- **PWA**: 설치 가능(standalone), 오프라인 동작(Service Worker 캐시), 홈 화면 아이콘, 앱 바로가기
-- **반응형**: 모바일 우선, 데스크톱에서는 480px 폭의 앱 카드로 중앙 정렬
+- **Settings**: 앱 버전 + 업데이트 시각(미국 동부 시간), 데이터 현황, **CSV 가져오기/내보내기**, 데모 데이터, 데이터 삭제
+- **PWA**: 설치 가능(standalone), 오프라인 동작(Service Worker), 홈 화면 아이콘, 앱 바로가기
+- **개인정보**: IndexedDB 로컬 저장, 클라우드 전송 없음 — 데이터는 이 기기에서만 보관
 
 ## 기술 스택 · Tech stack
 
 | 항목 | 내용 |
 |---|---|
-| 마크업 | `index.html` (시맨틱 HTML5) |
-| 스타일 | `styles.css` — 순수 CSS, CSS 변수 기반 디자인 토큰, 미디어쿼리 |
-| 스크립트 | `app.js` — 프레임워크 없는 Vanilla JS (ES5 스타일 함수 + 템플릿 문자열) |
+| 마크업 | `index.html` |
+| 스타일 | `styles.css` — 순수 CSS, CSS 변수 기반 디자인 토큰 |
+| 스크립트 | `app.js` (UI) + `db.js` (데이터 계층, IndexedDB) |
 | PWA | `manifest.webmanifest` + `service-worker.js` |
 | 빌드 도구 | **없음** (zero dependency, no bundler, no npm install) |
 | 배포 | GitHub Pages (정적 호스팅) — 저장소만 올리면 바로 동작 |
@@ -57,21 +57,15 @@
 
 ```
 jenbiz-tracker/
-├── index.html                 # 화면 마크업 (5개 스크린 + 모달)
+├── index.html                 # 화면 마크업 (6개 스크린 + 모달)
 ├── styles.css                 # 디자인 토큰 및 전체 스타일
-├── app.js                     # 화면 전환, 데모 데이터, 렌더링 로직
-├── manifest.webmanifest       # PWA 매니페스트 (이름, 아이콘, 바로가기)
+├── app.js                     # UI 렌더링 로직
+├── db.js                      # IndexedDB 저장소 + CSV 가져오기/내보내기
+├── version.js                 # 앱 버전 + 업데이트 시각
+├── manifest.webmanifest       # PWA 매니페스트
 ├── service-worker.js          # 오프라인 캐시 (앱 셸 프리캐시)
-├── icons/
-│   ├── icon-192.png           # PWA 아이콘 192px
-│   ├── icon-512.png           # PWA 아이콘 512px
-│   ├── icon-512-maskable.png  # 안드로이드 마스커블 아이콘
-│   ├── apple-touch-icon.png   # iOS 홈 화면 아이콘 180px
-│   ├── favicon.png            # 브라우저 탭 아이콘 32px
-│   └── og-image.png           # 소셜 미리보기 카드 (1200×630)
-├── docs/
-│   └── screenshots/           # README용 화면 캡처
-└── .github/workflows/deploy.yml  # GitHub Pages 자동 배포
+├── icons/                     # 아이콘 & OG 카드
+└── docs/screenshots/          # README용 화면 캡처
 ```
 
 ## 로컬에서 실행 · Run locally
@@ -80,88 +74,56 @@ Service Worker와 `manifest.webmanifest`는 `file://`에서 동작하지 않습�
 반드시 로컬 서버로 열어주세요. (Service Worker needs HTTP(S); do not open the file directly.)
 
 ```bash
-# 1) 저장소 클론
 git clone https://github.com/<your-username>/jenbiz-tracker.git
 cd jenbiz-tracker
-
-# 2) 아무 정적 서버나 실행
 python3 -m http.server 8000
-#   또는  npx serve .
-#   또는  VS Code Live Server 확장
-
-# 3) 브라우저에서 접속
 open http://localhost:8000
 ```
 
-## GitHub에 올리기 · Publish to GitHub
+## Google Apps Script → 로컬 앱 가져오기 · Migration
 
-```bash
-cd jenbiz-tracker
-git init                     # 이미 초기화되어 있으면 생략
-git add .
-git commit -m "feat: JenBiz Tracker PWA"
-git branch -M main
-git remote add origin https://github.com/<your-username>/jenbiz-tracker.git
-git push -u origin main
-```
+기존 Google Apps Script 웹앱에서 6–7개월치 데이터가 있어도, 새로운 로컬 앱은
+**완전히 독립된 데이터 저장소**(인덱스DB)에 올라갑니다. 단계:
 
-### GitHub Pages로 배포하기
+1. 구글 시트(`Income` 탭) 열기 → `File` → `Download` → **Comma Separated Values** (`.csv`)
+2. 구글 시트(`Expense` 탭) → 동일
+3. 구글 시트(`FixedExpenses` 탭) → 동일
+4. 앱 → Settings 탭 → **수입 CSV / 지출 CSV / 고정비 CSV** 파일 선택
+5. Settings 탭의 데이터 현황이 6–7개월치로 표시되면 성공
 
-1. 저장소 → **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 변경
-2. `main` 브랜치에 푸시하면 `.github/workflows/deploy.yml` 이 자동으로 배포합니다.
-3. 배포 주소: `https://<your-username>.github.io/jenbiz-tracker/`
+**CSV 열 구조 (필요한 컬럼):**
 
-> 모든 경로가 **상대 경로**(`./styles.css`, `./icons/...`)라서 하위 경로 배포에서도 그대로 동작합니다.
-> Service Worker는 HTTPS(또는 localhost)에서만 등록됩니다.
+| 파일 | 컬럼 (header 필수 불필요, 이름 매칭) |
+|---|---|
+| `income.csv` | Date, Venmo, Zelle, Check, Cash, Total |
+| `expense.csv` | Date, Category, Amount, Note |
+| `fixed.csv` | Month, Item, Amount |
+
+> 데이터는 **이 기기(브라우저)에만 저장**됩니다. 내보내기로 CSV 백업을 별도로 보관하세요.
+
+## Android/iPhone 설치 · Install
+
+1. 위와 같이 실행 → 홈 화면 아이콘으로 앱 바로 열기
+2. iOS: Safari → 공유 → **홈 화면에 추가**
+3. Android: Chrome → ⋮ → **홈 화면에 추가**
+
+설치된 앱은 오프라인에서도 동작합니다.
 
 ## 커스터마이징 · Customize
 
 | 바꾸고 싶은 것 | 위치 |
 |---|---|
 | 브랜드 색상, 라운드 값 | `styles.css` 최상단 `:root` 변수 |
-| 앱 버전 / 업데이트 시각 | `version.js` (출하마다 갱신) |
 | 결제수단 목록 | `app.js` → `PAYMENT_METHODS` |
 | 지출 카테고리 | `app.js` → `EXPENSE_CATEGORIES` |
-| 데모 수치 | `app.js` → `demoWeek`, `demoMonth`, `demoMonthlyData`, `demoYearlyData` |
-| 앱 이름 / 아이콘 / 바로가기 | `manifest.webmanifest`, `icons/` |
-| 캐시 갱신 | `service-worker.js` → `CACHE_VERSION` 값 변경 |
+| 앱 버전 / 업데이트 시각 | `version.js` (출하마다 갱신) |
+| 캐시 갱신 | `service-worker.js` → `CACHE_VERSION` |
 
-> `styles.css`나 `app.js`를 수정한 뒤에는 `CACHE_VERSION`(`service-worker.js`)과 `version.js`의 버전·시각을 함께 올려야 설치된 앱에 반영됩니다.
+## 개인정보 · Privacy
 
-## 버전 · Version
-
-| 버전 | 내용 |
-|---|---|
-| **v1.1.0** | Settings 화면(앱 버전 + 업데이트 시각), 첫 실행 업데이트 배너, 5개 스크린 → 6개 스크린 |
-| v1.0.0 | 최초 릴리즈 — 모바일 우선 PWA 데모 |
-
-## 실제 데이터 저장으로 확장하려면 · Roadmap
-
-현재는 "디자인 미리보기" 상태입니다. 실제 앱으로 만들려면 아래 순서를 권장합니다.
-
-1. **저장소 계층 추가**: `IndexedDB`(로컬) 또는 `localStorage` → 기록 CRUD 함수 분리
-2. **상태 관리 정리**: `state` 객체를 단일 소스로 두고 `render*()` 함수만 다시 호출
-3. **백엔드 연결(선택)**: Firebase / Supabase / Google Sheets API 중 하나
-4. **인증**: 소상공인 1인 사용 기준이면 기기 로컬 + 백업 내보내기(JSON/CSV)로 충분한 경우가 많습니다
-5. **데이터 내보내기**: 회계사 전달용 CSV/PDF 리포트
-
-- [ ] IndexedDB 기반 실제 저장
-- [ ] CSV / JSON 내보내기
-- [ ] 다크 모드
-- [ ] 다국어(ko/en) UI 토글
-- [ ] 예산 대비 실적 알림
-
-## 접근성 · Accessibility
-
-- 모든 입력 필드에 `<label>` 연결, 모달은 오버레이 클릭으로 닫기
-- 색상만으로 정보를 전달하지 않도록 금액 텍스트를 항상 함께 표시
-- 터치 영역은 하단 탭 기준 최소 44px 확보
+모든 수치는 사용자의 기기에만 저장됩니다. 데이터를 전송하거나 외부로 보내는 동작은
+없습니다. GitHub 저장소에는 코드와 UI만 포함되며, 실제 데이터는 절대로 포함되지 않습니다.
 
 ## 라이선스 · License
 
 [MIT](LICENSE) © JenBiz
-
-## 고지 · Disclaimer
-
-이 프로젝트는 UI/UX 데모입니다. 표시되는 모든 수치는 임의의 가짜 데이터이며,
-회계·세무 자문이 아닙니다. 실제 재무 데이터를 입력하기 전에 저장·백업 방식을 먼저 구현하세요.

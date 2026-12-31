@@ -1,12 +1,13 @@
 /*!
- * JenBiz Tracker — visual demo
- * All amounts are fake demo data. Nothing is saved or uploaded.
+ * JenBiz Tracker — local-first PWA
+ *
+ * No backend. No uploads. Data is stored in the device's IndexedDB
+ * (see db.js) and never leaves the phone/computer.
  */
-/* Visual demo only. All amounts are fake and no data is uploaded. */
 var state = {
   currentScreen: 'home',
-  currentMonth: '2026-12',
-  currentYear: '2026',
+  currentMonth: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0'),
+  currentYear: String(new Date().getFullYear()),
   incomeAmounts: { Cash: 0, Venmo: 0, Zelle: 0, Check: 0 },
   expenseAmounts: { 'Fixed Expenses': 0, 'Materials': 0, 'Gas & Fuel': 0, 'Meals': 0, 'Supplies': 0, 'Other': 0 },
   editingField: null,
@@ -88,123 +89,33 @@ function dismissUpdateBanner() {
 
 var PAYMENT_METHODS = ['Cash', 'Venmo', 'Zelle', 'Check'];
 var EXPENSE_CATEGORIES = ['Fixed Expenses', 'Materials', 'Gas & Fuel', 'Meals', 'Supplies', 'Other'];
-var DEMO_DATE = '2026-12-31';
 var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-var demoWeek = {
-  label: 'This Week (12/27 - 01/02)',
-  startDate: '12/27',
-  endDate: '01/02',
-  income: 300,
-  expense: 0,
-  profit: 300,
-  daily: [
-    { date: '2026-12-28', dayName: 'Mon', income: 100 },
-    { date: '2026-12-29', dayName: 'Tue', income: 200 },
-    { date: '2026-12-30', dayName: 'Wed', income: 0 },
-    { date: '2026-12-31', dayName: 'Thu', income: 0 },
-    { date: '2027-01-01', dayName: 'Fri', income: 0 },
-    { date: '2027-01-02', dayName: 'Sat', income: 0 }
-  ]
-};
-
-var demoMonth = {
-  label: 'Dec 2026 (Current)',
-  monthStr: '2026-12',
-  income: 1000,
-  expense: 150,
-  profit: 850,
-  byMethod: { Cash: 400, Venmo: 300, Zelle: 200, Check: 100 },
-  byCategory: { 'Fixed Expenses': 0, 'Materials': 30, 'Gas & Fuel': 40, 'Meals': 50, 'Supplies': 20, 'Other': 10 }
-};
-
-var demoHomeData = {
-  currentDate: DEMO_DATE,
-  today: { income: 0, expense: 0, profit: 0 },
-  weeksList: [demoWeek],
-  monthsList: [demoMonth]
-};
-
-var demoMonthlyData = {
-  month: '2026-12',
-  monthIncome: 1000,
-  monthExpense: 150,
-  monthProfit: 850,
-  dailyData: [
-    { date: '2026-12-15', day: 'Tue', income: 100, expense: 10 },
-    { date: '2026-12-16', day: 'Wed', income: 200, expense: 20 },
-    { date: '2026-12-17', day: 'Thu', income: 300, expense: 30 },
-    { date: '2026-12-18', day: 'Fri', income: 400, expense: 40 },
-    { date: '2026-12-19', day: 'Sat', income: 500, expense: 50 },
-    { date: '2026-12-20', day: 'Sun', income: 0, expense: 0 },
-    { date: '2026-12-21', day: 'Mon', income: 600, expense: 60 },
-    { date: '2026-12-22', day: 'Tue', income: 700, expense: 70 },
-    { date: '2026-12-23', day: 'Wed', income: 800, expense: 80 },
-    { date: '2026-12-24', day: 'Thu', income: 900, expense: 90 },
-    { date: '2026-12-25', day: 'Fri', income: 1000, expense: 100 },
-    { date: '2026-12-26', day: 'Sat', income: 1100, expense: 110 }
-  ].map(function (day) {
-    day.profit = day.income - day.expense;
-    return day;
-  }),
-  dayOfWeekAvg: { Sunday: 0, Monday: 50, Tuesday: 75, Wednesday: 100, Thursday: 125, Friday: 60, Saturday: 80 }
-};
-
-var demoYearlyData = {
-  yearIncome: 12000,
-  yearExpense: 1800,
-  yearProfit: 10200,
-  monthlyData: [
-    { fullMonthName: 'January', income: 0, expense: 0, profit: 0 },
-    { fullMonthName: 'February', income: 0, expense: 0, profit: 0 },
-    { fullMonthName: 'March', income: 0, expense: 0, profit: 0 },
-    { fullMonthName: 'April', income: 0, expense: 0, profit: 0 },
-    { fullMonthName: 'May', income: 0, expense: 0, profit: 0 },
-    { fullMonthName: 'June', income: 500, expense: 50, profit: 450 },
-    { fullMonthName: 'July', income: 700, expense: 70, profit: 630 },
-    { fullMonthName: 'August', income: 800, expense: 80, profit: 720 },
-    { fullMonthName: 'September', income: 900, expense: 90, profit: 810 },
-    { fullMonthName: 'October', income: 1000, expense: 100, profit: 900 },
-    { fullMonthName: 'November', income: 1100, expense: 110, profit: 990 },
-    { fullMonthName: 'December', income: 1000, expense: 150, profit: 850 }
-  ],
-  bestMonth: { fullMonthName: 'December', profit: 850 },
-  yearlyByMethod: { Cash: 5000, Venmo: 3000, Zelle: 2000, Check: 2000 },
-  yearlyByCategory: { 'Fixed Expenses': 0, 'Materials': 300, 'Gas & Fuel': 400, 'Meals': 500, 'Supplies': 300, 'Other': 300 }
-};
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 
 function formatCurrency(amount) {
   return '$' + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function initDates() {
-  var date = new Date(DEMO_DATE + 'T00:00:00');
-  document.getElementById('headerDate').textContent = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' });
-  document.getElementById('incomeDate').value = DEMO_DATE;
-  document.getElementById('expenseDate').value = DEMO_DATE;
-  document.getElementById('fixedExpenseMonth').value = state.currentMonth;
-  document.getElementById('monthLabel').textContent = 'December 2026';
-  document.getElementById('yearLabel').textContent = '2026';
-  loadDayData(DEMO_DATE);
-  loadHomeData();
-  loadMonthlyData();
-  loadYearlyData();
+function formatMonthLabel(monthStr) {
+  var parts = monthStr.split('-');
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  return MONTH_NAMES[m - 1] + ' ' + y;
 }
 
-function loadDayData() {
-  PAYMENT_METHODS.forEach(function (method) {
-    state.incomeAmounts[method] = 0;
-    var element = document.getElementById('income-' + method);
-    if (element) element.textContent = formatCurrency(0);
-  });
-  EXPENSE_CATEGORIES.forEach(function (category) {
-    state.expenseAmounts[category] = 0;
-    var element = document.getElementById('expense-' + category);
-    if (element) element.textContent = formatCurrency(0);
-  });
-  document.getElementById('expenseNote').value = '';
-  updateIncomeTotal();
-  updateExpenseTotal();
+function initDates() {
+  var today = todayStr();
+  var date = new Date(today + 'T00:00:00');
+  document.getElementById('headerDate').textContent = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' });
+  document.getElementById('incomeDate').value = today;
+  document.getElementById('expenseDate').value = today;
+  document.getElementById('fixedExpenseMonth').value = state.currentMonth;
+  document.getElementById('monthLabel').textContent = formatMonthLabel(state.currentMonth);
+  document.getElementById('yearLabel').textContent = state.currentYear;
 }
 
 function switchScreen(screenName) {
@@ -212,7 +123,7 @@ function switchScreen(screenName) {
   state.currentScreen = screenName;
   document.querySelectorAll('.screen').forEach(function (element) { element.classList.remove('active'); });
   document.getElementById('screen-' + screenName).classList.add('active');
-  if (screenName === 'settings') renderVersionInfo();
+  if (screenName === 'settings') { renderVersionInfo(); renderDataStats(); }
   if (screenName === 'home') maybeShowUpdateBanner();
   document.querySelectorAll('.nav-item').forEach(function (element) { element.classList.remove('active'); });
   var activeNav = document.querySelector('.nav-item[data-screen="' + screenName + '"]');
@@ -289,11 +200,33 @@ function updateExpenseTotal() {
 }
 
 function saveIncome() {
-  showToast('Demo only — no data was uploaded.', '');
+  var date = document.getElementById('incomeDate').value || todayStr();
+  saveIncomeRecord(date, state.incomeAmounts).then(function (result) {
+    showToast('Income saved: ' + formatCurrency(result.total) + ' (' + result.date + ')', 'success');
+    refreshAfterSave();
+  }).catch(function (err) {
+    showToast('Save failed: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+  });
 }
 
 function saveExpense() {
-  showToast('Demo only — no data was uploaded.', '');
+  var date = document.getElementById('expenseDate').value || todayStr();
+  var note = document.getElementById('expenseNote').value;
+  saveExpenseRecord(date, state.expenseAmounts, note).then(function (result) {
+    showToast('Expense saved: ' + formatCurrency(result.total) + ' (' + result.date + ')', 'success');
+    refreshAfterSave();
+  }).catch(function (err) {
+    showToast('Save failed: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+  });
+}
+
+function refreshAfterSave() {
+  var date = document.getElementById('incomeDate').value || todayStr();
+  loadDayData(date);
+  loadHomeData();
+  loadMonthlyData();
+  loadYearlyData();
+  renderDataStats();
 }
 
 function horizontalStat(label, value, type) {
@@ -306,16 +239,40 @@ function barRow(label, amount, total, type) {
   return '<div class="bar-container"><div class="bar-label">' + label + '</div><div class="bar-track"><div class="bar-fill ' + type + '" style="width:' + Math.max(percent, amount > 0 ? 4 : 0) + '%"></div></div><div class="bar-value">' + formatCurrency(amount) + '</div></div>';
 }
 
-function loadHomeData() {
-  renderHome(demoHomeData);
+async function loadDayData(dateStr) {
+  var data = await getDayData(dateStr);
+  PAYMENT_METHODS.forEach(function (method) {
+    state.incomeAmounts[method] = (data.income && data.income[method]) || 0;
+    var element = document.getElementById('income-' + method);
+    if (element) element.textContent = formatCurrency(state.incomeAmounts[method]);
+  });
+  EXPENSE_CATEGORIES.forEach(function (category) {
+    state.expenseAmounts[category] = (data.expense && data.expense[category]) || 0;
+    var element = document.getElementById('expense-' + category);
+    if (element) element.textContent = formatCurrency(state.expenseAmounts[category]);
+  });
+  var noteEl = document.getElementById('expenseNote');
+  if (noteEl) noteEl.value = data.note || '';
+  updateIncomeTotal();
+  updateExpenseTotal();
+}
+
+async function loadHomeData() {
+  try {
+    var data = await getHomeData();
+    renderHome(data);
+  } catch (err) {
+    showToast('Could not load home data: ' + (err && err.message ? err.message : ''), 'error');
+  }
 }
 
 function renderHome(data) {
   state.homeData = data;
-  state.homeWeekIdx = data.weeksList.length - 1;
-  state.homeMonthIdx = data.monthsList.length - 1;
+  state.homeWeekIdx = 7; // latest = most recent
+  state.homeMonthIdx = 11; // latest = current
   document.getElementById('homeLoading').style.display = 'none';
   var today = data.today;
+  var hasIncomeExpense = data.weeksList.some(function (w) { return w.income > 0 || w.expense > 0; });
   var html = '<div class="card"><div class="card-title-bar"><span class="card-title">Today\'s Activity (' + data.currentDate + ')</span></div>';
   html += '<div class="stat-row horizontal mt-8">' + horizontalStat('INCOME', today.income, 'income') + horizontalStat('EXPENSE', today.expense, 'expense') + horizontalStat('NET PROFIT', today.profit, 'profit') + '</div></div>';
   html += '<div class="card" id="homeDailyContainer"><div class="card-title-bar"><span class="card-title" id="hwDailyTitle"></span></div><table class="data-table mt-8"><thead><tr><th style="text-align:left">Date</th><th style="text-align:center">Day</th><th style="text-align:right">Income</th></tr></thead><tbody id="hwDailyBody"></tbody></table></div>';
@@ -323,6 +280,9 @@ function renderHome(data) {
   html += '<div class="card highlight-card mt-12" id="homeMonthContainer"><div class="card-title-bar"><span class="card-title">Monthly Performance</span><div class="nav-arrows"><button class="nav-arrow" onclick="moveHomeMonth(-1)">&lt;</button><span class="period-badge" id="hmLabel"></span><button class="nav-arrow" onclick="moveHomeMonth(1)">&gt;</button></div></div><div class="stat-row horizontal" id="hmStatRow"></div></div>';
   html += '<div class="card"><div class="card-title-bar"><span class="card-title" id="hmMethodTitle"></span></div><div id="hmMethodContainer" class="mt-8"></div></div>';
   html += '<div class="card"><div class="card-title-bar"><span class="card-title" id="hmCatTitle"></span></div><div id="hmCatContainer" class="mt-8"></div></div>';
+  if (!hasIncomeExpense) {
+    html = '<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">아직 데이터가 없습니다</div><div class="empty-state-hint">Settings 탭에서 CSV 가져오기를 시작해 보세요.</div></div>' + html;
+  }
   document.getElementById('homeContent').innerHTML = html;
   document.getElementById('homeContent').style.display = 'block';
   updateHomeWeekView();
@@ -331,6 +291,7 @@ function renderHome(data) {
 
 function updateHomeWeekView() {
   var week = state.homeData.weeksList[state.homeWeekIdx];
+  if (!week) return;
   document.getElementById('hwLabel').textContent = week.label;
   document.getElementById('hwStatRow').innerHTML = horizontalStat('WEEKLY INCOME', week.income, 'income') + horizontalStat('WEEKLY EXPENSE', week.expense, 'expense') + horizontalStat('NET PROFIT', week.profit, 'profit');
   document.getElementById('hwDailyTitle').innerHTML = 'Daily Income<br><span style="font-size:13px;font-weight:600;color:#475569">(' + week.startDate + ' to ' + week.endDate + ')</span>';
@@ -346,6 +307,7 @@ function updateHomeWeekView() {
 
 function updateHomeMonthView() {
   var month = state.homeData.monthsList[state.homeMonthIdx];
+  if (!month) return;
   document.getElementById('hmLabel').textContent = month.label;
   document.getElementById('hmStatRow').innerHTML = horizontalStat('MONTHLY INCOME', month.income, 'income') + horizontalStat('MONTHLY EXPENSE', month.expense, 'expense') + horizontalStat('NET PROFIT', month.profit, 'profit');
   document.getElementById('hmMethodTitle').textContent = 'Income by Payment Method (' + month.monthStr + ')';
@@ -356,20 +318,24 @@ function updateHomeMonthView() {
 
 function moveHomeWeek(delta) {
   var next = state.homeWeekIdx + delta;
-  if (next < 0 || next >= state.homeData.weeksList.length) { showToast('Demo week only.', ''); return; }
+  if (next < 0 || next >= state.homeData.weeksList.length) { showToast('No more weeks.', ''); return; }
   state.homeWeekIdx = next;
   updateHomeWeekView();
 }
 
 function moveHomeMonth(delta) {
   var next = state.homeMonthIdx + delta;
-  if (next < 0 || next >= state.homeData.monthsList.length) { showToast('Demo month only.', ''); return; }
+  if (next < 0 || next >= state.homeData.monthsList.length) { showToast('No more months.', ''); return; }
   state.homeMonthIdx = next;
   updateHomeMonthView();
 }
 
-function loadMonthlyData() {
-  var data = demoMonthlyData;
+async function loadMonthlyData() {
+  var data = await getMonthlyData(state.currentMonth);
+  renderMonthly(data);
+}
+
+function renderMonthly(data) {
   document.getElementById('monthlyLoading').style.display = 'none';
   var html = '<div class="stat-row"><div class="stat-card income"><div class="stat-label">Total Monthly Income <span style="font-size:11px">(show)</span></div><div class="stat-value income">' + formatCurrency(data.monthIncome) + '</div></div><div class="stat-card expense"><div class="stat-label">Total Monthly Expense</div><div class="stat-value expense">' + formatCurrency(data.monthExpense) + '</div></div></div>';
   html += '<div class="stat-row mt-8"><div class="stat-card profit" style="width:100%"><div class="stat-label">Monthly Net Profit</div><div class="stat-value income" style="font-size:28px">' + formatCurrency(data.monthProfit) + '</div></div></div>';
@@ -380,10 +346,10 @@ function loadMonthlyData() {
   });
   html += '</tbody></table></div>';
   var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var maxAverage = Math.max.apply(null, days.map(function (day) { return Math.abs(data.dayOfWeekAvg[day]); }));
+  var maxAverage = Math.max.apply(null, days.map(function (day) { return Math.abs((data.dayOfWeekAvg && data.dayOfWeekAvg[day]) || 0); }));
   html += '<div class="card mt-12"><div class="card-title-bar"><span class="card-title">Average Daily Profit Analysis</span></div><div class="mt-8">';
   days.forEach(function (day) {
-    var average = data.dayOfWeekAvg[day];
+    var average = (data.dayOfWeekAvg && data.dayOfWeekAvg[day]) || 0;
     var percent = maxAverage > 0 ? Math.abs(average) / maxAverage * 100 : 0;
     html += '<div class="bar-container"><div class="bar-label">' + day + '</div><div class="bar-track"><div class="bar-fill ' + (average >= 0 ? 'income' : 'expense') + '" style="width:' + Math.max(percent, average !== 0 ? 4 : 0) + '%"></div></div><div class="bar-value ' + (average >= 0 ? 'text-success' : 'text-danger') + '">' + formatCurrency(average) + '</div></div>';
   });
@@ -399,12 +365,17 @@ function changeMonth(delta) {
   if (month < 1) { month = 12; year -= 1; }
   if (month > 12) { month = 1; year += 1; }
   state.currentMonth = year + '-' + String(month).padStart(2, '0');
-  document.getElementById('monthLabel').textContent = MONTH_NAMES[month - 1] + ' ' + year;
+  document.getElementById('monthLabel').textContent = formatMonthLabel(state.currentMonth);
+  document.getElementById('fixedExpenseMonth').value = state.currentMonth;
   loadMonthlyData();
 }
 
-function loadYearlyData() {
-  var data = demoYearlyData;
+async function loadYearlyData() {
+  var data = await getYearlyData(state.currentYear);
+  renderYearly(data);
+}
+
+function renderYearly(data) {
   document.getElementById('yearlyLoading').style.display = 'none';
   var html = '<div class="stat-row"><div class="stat-card income"><div class="stat-label">Annual Total Income</div><div class="stat-value income">' + formatCurrency(data.yearIncome) + '</div></div><div class="stat-card expense"><div class="stat-label">Annual Total Expense</div><div class="stat-value expense">' + formatCurrency(data.yearExpense) + '</div></div></div>';
   html += '<div class="stat-row mt-8"><div class="stat-card profit" style="width:100%"><div class="stat-label">Annual Net Profit</div><div class="stat-value income" style="font-size:28px">' + formatCurrency(data.yearProfit) + '</div></div></div>';
@@ -420,8 +391,7 @@ function loadYearlyData() {
   var maxMethod = Math.max.apply(null, PAYMENT_METHODS.map(function (method) { return data.yearlyByMethod[method]; }));
   html += '<div class="card mt-12"><div class="card-title-bar"><span class="card-title">Annual Income by Payment Method</span></div><div class="mt-8">';
   PAYMENT_METHODS.forEach(function (method) {
-    var amount = data.yearlyByMethod[method];
-    html += barRow(method, amount, maxMethod, 'income');
+    html += barRow(method, data.yearlyByMethod[method], maxMethod, 'income');
   });
   html += '</div></div>';
   var maxCategory = Math.max.apply(null, EXPENSE_CATEGORIES.map(function (category) { return data.yearlyByCategory[category]; }));
@@ -435,31 +405,151 @@ function loadYearlyData() {
 }
 
 function changeYear(delta) {
-  state.currentYear = String(parseInt(state.currentYear, 10) + delta);
+  var year = parseInt(state.currentYear, 10) + delta;
+  state.currentYear = String(year);
   document.getElementById('yearLabel').textContent = state.currentYear;
   loadYearlyData();
 }
 
-function initFixedExpenseList() {
-  var items = [{ item: 'Demo Rent', amount: 100 }, { item: 'Demo Utilities', amount: 50 }];
-  var total = items.reduce(function (sum, item) { return sum + item.amount; }, 0);
-  document.getElementById('fixedExpenseList').innerHTML = items.map(function (item) { return '<tr><td>' + item.item + '</td><td>' + formatCurrency(item.amount) + '</td></tr>'; }).join('');
+/* ===== Fixed expenses ===== */
+function showFixedExpenseModal() { document.getElementById('fixedExpenseModal').classList.add('show'); }
+function closeFixedExpenseModal() { document.getElementById('fixedExpenseModal').classList.remove('show'); }
+
+async function initFixedExpenseList() {
+  var fixed = await getAll('fixedExpenseRecords');
+  var targetMonth = document.getElementById('fixedExpenseMonth').value;
+  var items = fixed.filter(function (r) { return r.month === targetMonth; }).map(function (r) { return r; });
+  var html = items.map(function (item) { return '<tr><td>' + item.item + '</td><td>' + formatCurrency(item.amount) + '</td></tr>'; }).join('');
+  var list = document.getElementById('fixedExpenseList');
+  if (list) list.innerHTML = html || '<tr><td colspan="2" style="color:var(--text-muted)">해당 월의 고정비가 없습니다</td></tr>';
+  var total = items.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
   document.getElementById('fixedExpenseTotal').textContent = formatCurrency(total);
 }
 
-function showFixedExpenseModal() { document.getElementById('fixedExpenseModal').classList.add('show'); }
-function closeFixedExpenseModal() { document.getElementById('fixedExpenseModal').classList.remove('show'); }
-function applyFixedExpenses() { closeFixedExpenseModal(); showToast('Demo only — no data was uploaded.', ''); }
-function updateDayEditTotal() { document.getElementById('dayEditTotal').textContent = formatCurrency(0); }
-function closeDayEditModal() { document.getElementById('dayEditModal').classList.remove('show'); }
-function saveDayEdit() { closeDayEditModal(); showToast('Demo only — no data was uploaded.', ''); }
+function applyFixedExpenses() {
+  var month = document.getElementById('fixedExpenseMonth').value || state.currentMonth;
+  applyFixedExpensesRecord(month).then(function (result) {
+    closeFixedExpenseModal();
+    showToast(result.message || (result.success ? 'Fixed expenses applied.' : 'Already applied.'), result.success ? 'success' : 'error');
+    initFixedExpenseList();
+    loadHomeData();
+    loadMonthlyData();
+    loadYearlyData();
+  }).catch(function (err) {
+    showToast('Failed: ' + (err && err.message ? err.message : 'unknown'), 'error');
+  });
+}
 
-function showToast(message, type) {
-  var toast = document.getElementById('toast');
-  toast.textContent = message;
-  toast.className = 'toast ' + (type || '');
-  requestAnimationFrame(function () { toast.classList.add('show'); });
-  setTimeout(function () { toast.classList.remove('show'); }, 3200);
+/* ===== Day edit modal (stub preserved) ===== */
+function openDayEditModal() { showToast('Demo only.', ''); }
+function closeDayEditModal() { document.getElementById('dayEditModal').classList.remove('show'); }
+function saveDayEdit() { closeDayEditModal(); showToast('Day edit is not wired in this build.', ''); }
+
+/* ===== Data import / export ===== */
+function readFileAsText(file) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () { resolve(reader.result); };
+    reader.onerror = function () { reject(new Error('Could not read file.')); };
+    reader.readAsText(file);
+  });
+}
+
+async function onImportFile(input, type) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    var text = await readFileAsText(file);
+    var result = importCSV(text, type);
+    if (!result.count) {
+      showToast('인식된 행이 없습니다.', 'error');
+      input.value = '';
+      return;
+    }
+    await putAll(type === 'income' ? 'incomeRecords' : (type === 'expense' ? 'expenseRecords' : 'fixedExpenseRecords'), result.rows);
+    showToast(type === 'income' ? 'Income import 완료: ' + result.count + ' 건' : (type === 'expense' ? 'Expense import 완료: ' + result.count + ' 건' : 'Fixed expenses import 완료: ' + result.count + ' 건'), 'success');
+    refreshAfterSave();
+  } catch (err) {
+    showToast('가져오기 실패: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+  }
+  input.value = '';
+}
+
+async function exportAllData() {
+  try {
+    var incomeCsv = await exportStore('incomeRecords');
+    var expenseCsv = await exportStore('expenseRecords');
+    var fixedCsv = await exportStore('fixedExpenseRecords');
+    var date = todayStr();
+    downloadFile('jenbiz-income-' + date + '.csv', incomeCsv);
+    downloadFile('jenbiz-expense-' + date + '.csv', expenseCsv);
+    downloadFile('jenbiz-fixed-expenses-' + date + '.csv', fixedCsv);
+    showToast('CSV export 완료 (3개 파일)', 'success');
+  } catch (err) {
+    showToast('Export failed: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+  }
+}
+
+async function clearAllData() {
+  if (!confirm('정말 모든 로컬 데이터를 삭제하시겠습니까?')) return;
+  await clearStore('incomeRecords');
+  await clearStore('expenseRecords');
+  await clearStore('fixedExpenseRecords');
+  showToast('모든 데이터가 삭제되었습니다.', 'success');
+  refreshAfterSave();
+}
+
+async function loadDemoData() {
+  if (!confirm('데모 데이터를 불러오면 기존 데이터는 유지됩니다. 데모 데이터를 추가하시겠습니까?')) return;
+  var inc = [
+    { date: '2026-07-15', Cash: 400, Venmo: 300, Zelle: 200, Check: 100, total: 1000, timestamp: new Date().toISOString() },
+    { date: '2026-08-17', Cash: 500, Venmo: 200, Zelle: 300, Check: 100, total: 1100, timestamp: new Date().toISOString() },
+    { date: '2026-09-12', Cash: 600, Venmo: 400, Zelle: 100, Check: 200, total: 1300, timestamp: new Date().toISOString() },
+    { date: '2026-10-28', Cash: 700, Venmo: 500, Zelle: 200, Check: 300, total: 1700, timestamp: new Date().toISOString() },
+    { date: '2026-11-15', Cash: 800, Venmo: 400, Zelle: 300, Check: 200, total: 1700, timestamp: new Date().toISOString() },
+    { date: '2026-12-01', Cash: 500, Venmo: 300, Zelle: 200, Check: 100, total: 1100, timestamp: new Date().toISOString() },
+    { date: '2026-12-15', Cash: 400, Venmo: 300, Zelle: 200, Check: 100, total: 1000, timestamp: new Date().toISOString() },
+    { date: '2026-12-28', Cash: 100, Venmo: 0, Zelle: 100, Check: 0, total: 200, timestamp: new Date().toISOString() }
+  ];
+  var exp = [];
+  ['2026-07-05', '2026-08-17', '2026-09-12', '2026-10-28', '2026-11-15', '2026-12-01', '2026-12-15', '2026-12-28'].forEach(function (d, idx) {
+    exp.push({ id: d + '|Fixed Expenses', date: d, category: 'Fixed Expenses', amount: 200, note: 'Demo', timestamp: new Date().toISOString() });
+    exp.push({ id: d + '|Materials', date: d, category: 'Materials', amount: 30 + idx * 5, note: 'Demo', timestamp: new Date().toISOString() });
+    exp.push({ id: d + '|Gas & Fuel', date: d, category: 'Gas & Fuel', amount: 40, note: 'Demo', timestamp: new Date().toISOString() });
+    exp.push({ id: d + '|Meals', date: d, category: 'Meals', amount: 50, note: 'Demo', timestamp: new Date().toISOString() });
+    exp.push({ id: d + '|Other', date: d, category: 'Other', amount: 20, note: 'Demo', timestamp: new Date().toISOString() });
+  });
+  await putAll('incomeRecords', inc);
+  await putAll('expenseRecords', exp);
+  showToast('데모 데이터 추가 완료 (8일분)', 'success');
+  refreshAfterSave();
+}
+
+/* ===== Settings / data stats ===== */
+async function renderDataStats() {
+  var el = document.getElementById('dataStats');
+  if (!el) return;
+  var stats = await getDataStats();
+  var html = '<div class="settings-stat-grid">';
+  html += '<div class="settings-stat"><div class="settings-stat-value">' + stats.incomes + '</div><div class="settings-stat-label">Income Records</div></div>';
+  html += '<div class="settings-stat"><div class="settings-stat-value">' + stats.expenses + '</div><div class="settings-stat-label">Expense Records</div></div>';
+  html += '<div class="settings-stat"><div class="settings-stat-value">' + formatCurrency(stats.totalIncome) + '</div><div class="settings-stat-label">Total Income</div></div>';
+  html += '<div class="settings-stat"><div class="settings-stat-value">' + formatCurrency(stats.totalExpense) + '</div><div class="settings-stat-label">Total Expense</div></div>';
+  html += '</div>';
+  html += '<div class="settings-note">기간: ' + stats.dateRange + ' (' + stats.monthsCovered + '개월)</div>';
+  el.innerHTML = html;
+}
+
+function initDateInputs() {
+  document.getElementById('incomeDate').addEventListener('change', function () {
+    loadDayData(this.value);
+  });
+  document.getElementById('expenseDate').addEventListener('change', function () {
+    loadDayData(this.value);
+  });
+  document.getElementById('fixedExpenseMonth').addEventListener('change', function () {
+    initFixedExpenseList();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -467,12 +557,18 @@ document.addEventListener('DOMContentLoaded', function () {
   maybeShowUpdateBanner();
   var bannerClose = document.getElementById('updateBannerClose');
   if (bannerClose) bannerClose.addEventListener('click', dismissUpdateBanner);
+
   initDates();
+  initDateInputs();
   initIncomeMethods();
   initExpenseCategories();
-  initFixedExpenseList();
-  var initialScreen = window.location.hash.replace('#', '') || 'home';
-  switchScreen(initialScreen);
+  switchScreen(window.location.hash.replace('#', '') || 'home');
+
+  Promise.all([loadDayData(todayStr()), loadHomeData(), loadMonthlyData(), loadYearlyData(), initFixedExpenseList()]).then(function () {
+    renderDataStats();
+  }).catch(function (err) {
+    showToast('Init failed: ' + (err && err.message ? err.message : ''), 'error');
+  });
 });
 
 window.addEventListener('hashchange', function () {
@@ -484,6 +580,14 @@ document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
     if (event.target === this) this.classList.remove('show');
   });
 });
+
+function showToast(message, type) {
+  var toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast ' + (type || '');
+  requestAnimationFrame(function () { toast.classList.add('show'); });
+  setTimeout(function () { toast.classList.remove('show'); }, 3200);
+}
 
 if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
   window.addEventListener('load', function () {

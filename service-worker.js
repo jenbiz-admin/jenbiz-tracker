@@ -2,13 +2,14 @@
  * JenBiz Tracker — service worker
  * Bump CACHE_VERSION whenever the app shell changes so clients pick up the new files.
  */
-const CACHE_VERSION = 'jenbiz-v3';
+const CACHE_VERSION = 'jenbiz-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './version.js',
+  './db.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

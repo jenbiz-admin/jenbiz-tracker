@@ -1,7 +1,7 @@
 {
   "name": "JenBiz Tracker",
   "short_name": "JenBiz",
-  "description": "Mobile-first income, expense and profit tracker for small businesses. Demo data only.",
+  "description": "Mobile-first income, expense and profit tracker for small businesses. Your data stays on your device.",
   "lang": "en",
   "dir": "ltr",
   "id": "./",
