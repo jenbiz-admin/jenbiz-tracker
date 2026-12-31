@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.1] - 2026-12-31 (EST, America/New_York)
+
+- Added an update popup on app open whenever the app version changes — "앱이 업데이트되었습니다" with the version, release time (US Eastern, Philadelphia) and a 확인 button.
+- Added a service-worker-driven update popup ("새 버전 업데이트가 준비되었습니다") that appears when a new version installs, with a 지금 업데이트 button that reloads the app with the new version.
+- Settings gains an "🔄 업데이트 확인 / 적용" button: it checks for the latest version, and if a new version is ready, applies it immediately.
+- Reworked the service worker (`jenbiz-v5`): network-first for HTML/JS/CSS so a fresh deploy is never served stale, plus cache-first for images.
+- Removed the small localStorage banner that never appeared with stale cached pages.
+
 ## [1.2.0] - 2026-12-31 (EST, America/New_York)
 
 - Switched from a visual demo to a real local-first app.

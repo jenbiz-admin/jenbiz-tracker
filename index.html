@@ -41,13 +41,6 @@
 </header>
 
 <main class="screen active" id="screen-home">
-  <div class="update-banner" id="updateBanner" role="status" aria-live="polite" hidden>
-    <div class="update-banner-text">
-      <div class="update-banner-title">🎉 앱이 업데이트되었습니다</div>
-      <div class="update-banner-meta" id="updateBannerTime">업데이트: —</div>
-    </div>
-    <button class="update-banner-close" id="updateBannerClose" aria-label="Close">✕</button>
-  </div>
   <div class="loading" id="homeLoading">
     <div class="spinner"></div>
     <p>Loading financial dashboard...</p>
@@ -166,12 +159,16 @@
       <div class="settings-app-main">
         <div class="settings-app-name">JenBiz Tracker</div>
         <div class="settings-version-row">
-          <span class="settings-version-badge" id="appVersion">v1.2.0</span>
+          <span class="settings-version-badge" id="appVersion">v1.2.1</span>
           <span class="settings-status-badge">LOCAL</span>
         </div>
       </div>
     </div>
     <div class="settings-update-meta" id="appUpdateTime">업데이트: —</div>
+    <div class="settings-update-row">
+      <button class="btn btn-primary settings-update-btn" id="checkUpdateBtn" onclick="checkForUpdate()">🔄 업데이트 확인 / 적용</button>
+      <p class="settings-update-hint">새 버전이 준비되면 팝업이 나타납니다. 지금 누르면 최신 버전을 확인할 수 있습니다.</p>
+    </div>
   </div>
 
   <div class="card">
@@ -316,9 +313,21 @@
   </div>
 </div>
 
+<div class="modal-overlay update-modal" id="updateModal" hidden>
+  <div class="modal-content update-modal-content">
+    <div class="update-modal-icon">🎉</div>
+    <h2 class="update-modal-title" id="updateModalTitle">앱이 업데이트되었습니다</h2>
+    <p class="update-modal-meta" id="updateModalTime">업데이트: —</p>
+    <p class="update-modal-hint" id="updateModalHint">새 버전이 적용되었습니다.</p>
+    <button class="btn btn-primary update-modal-btn" id="updateModalPrimary" onclick="dismissUpdateModal()">확인</button>
+    <button class="btn btn-outline update-modal-btn-secondary" id="updateModalSecondary" onclick="dismissUpdateModal()">나중에</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="version.js" defer></script>
 <script src="db.js" defer></script>
 <script src="app.js" defer></script>
 </body>
+</html>

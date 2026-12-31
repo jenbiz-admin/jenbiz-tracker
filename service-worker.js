@@ -1,15 +1,17 @@
 /*!
  * JenBiz Tracker — service worker
  * Bump CACHE_VERSION whenever the app shell changes so clients pick up the new files.
+ * The service worker activates automatically; the app shows an update popup
+ * ("앱이 업데이트되었습니다") whenever the version changes.
  */
-const CACHE_VERSION = 'jenbiz-v4';
+const CACHE_VERSION = 'jenbiz-v5';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './version.js',
   './db.js',
+  './version.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -18,45 +20,45 @@ const APP_SHELL = [
   './icons/favicon.png'
 ];
 
-/* Pre-cache the app shell. */
+/* Pre-cache the app shell and activate immediately so fresh files are served on the next load. */
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
   );
 });
 
-/* Drop caches from previous versions and take control immediately. */
+/* Drop caches from previous versions. */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
+    caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
 
+/* Let the page apply an update with an explicit button press. */
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
-/* Navigation: network first, fall back to the cached shell when offline. */
-async function handleNavigation(request) {
-  const cache = await caches.open(CACHE_VERSION);
+/* Network-first for HTML/JS/CSS; fall back to the cached shell when offline. */
+async function networkFirst(request) {
   try {
     const response = await fetch(request);
-    if (response && response.ok) cache.put('./index.html', response.clone());
+    if (response && response.ok) {
+      const cache = await caches.open(CACHE_VERSION);
+      cache.put(request, response.clone());
+    }
     return response;
   } catch (error) {
-    const cached = (await cache.match(request)) || (await cache.match('./index.html'));
+    const cache = await caches.open(CACHE_VERSION);
+    const cached = await cache.match(request);
     return cached || Response.error();
   }
 }
 
-/* Same-origin assets: cache first, refresh in the background. */
-async function handleAsset(request) {
+/* Cache-first for images/icons; refresh in the background. */
+async function cacheFirst(request) {
   const cache = await caches.open(CACHE_VERSION);
   const cached = await cache.match(request);
   const network = fetch(request)
@@ -73,6 +75,10 @@ async function handleAsset(request) {
   return response || Response.error();
 }
 
+function isAppFile(url) {
+  return /\.(html|js|css|webmanifest|json)$/.test(url.pathname);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -80,10 +86,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(handleNavigation(request));
+  if (request.mode === 'navigate' || isAppFile(url)) {
+    event.respondWith(networkFirst(request));
     return;
   }
 
-  event.respondWith(handleAsset(request));
+  event.respondWith(cacheFirst(request));
 });

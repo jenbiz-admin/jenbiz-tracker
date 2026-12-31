@@ -724,53 +724,7 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
-/* ---------- Update banner & settings ---------- */
-.update-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
-  color: #ffffff;
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  margin: 6px 0 12px;
-  box-shadow: 0 10px 25px rgba(4, 78, 59, 0.28);
-  animation: bannerSlide 0.4s ease;
-}
-.update-banner[hidden] { display: none; }
-.update-banner-text { flex: 1; min-width: 0; }
-.update-banner-title {
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.2px;
-  color: #ffffff;
-}
-.update-banner-meta {
-  font-size: 12px;
-  font-weight: 600;
-  color: #c9f3dd;
-  margin-top: 3px;
-  overflow-wrap: anywhere;
-}
-.update-banner-close {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border: none;
-  border-radius: 999px;
-  width: 30px;
-  height: 30px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s ease;
-}
-.update-banner-close:hover { background: rgba(255, 255, 255, 0.26); }
-@keyframes bannerSlide {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: none; }
-}
+/* ---------- Update popup & settings ---------- */
 
 .settings-app-row {
   display: flex;
@@ -952,3 +906,56 @@ body {
 .empty-state-icon { font-size: 40px; line-height: 1.2; }
 .empty-state-title { font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 8px; }
 .empty-state-hint { font-size: 13px; color: var(--text-sub); font-weight: 600; margin-top: 6px; }
+/* ---------- Update popup ---------- */
+.update-modal {
+  z-index: 400;
+}
+.update-modal[hidden] { display: none; }
+.update-modal-content {
+  text-align: center;
+  padding: 26px 22px 22px;
+}
+.update-modal-icon { font-size: 44px; line-height: 1; margin-bottom: 10px; }
+.update-modal-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+  margin: 0 0 10px;
+}
+.update-modal-meta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.update-modal-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+.update-modal-btn { width: 100%; }
+.update-modal-btn-secondary {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ---------- Settings update row ---------- */
+.settings-update-row {
+  margin-top: 12px;
+}
+.settings-update-btn {
+  width: 100%;
+}
+.settings-update-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 1.6;
+  margin: 8px 0 0;
+  text-align: center;
+}

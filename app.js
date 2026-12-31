@@ -24,9 +24,11 @@ var VERSION_INFO = {
   version: (window.APP_VERSION || 'dev'),
   updatedAt: (window.APP_UPDATED_AT || '').trim() || null
 };
-var VERSION_STORAGE_KEY = 'jenbiz.lastSeenVersion';
 
 function getAppInfo() { return VERSION_INFO; }
+
+/* Version-diff popup state (per device, never the network). */
+var VERSION_STORAGE_KEY = 'jenbiz.lastSeenVersion';
 
 /* US Eastern time (America/New_York) for the release moment. */
 function formatUpdateMeta(isoString) {
@@ -56,35 +58,6 @@ function renderVersionInfo() {
   if (versionEl) versionEl.textContent = 'v' + info.version;
   var timeEl = document.getElementById('appUpdateTime');
   if (timeEl) timeEl.textContent = meta;
-  var bannerTime = document.getElementById('updateBannerTime');
-  if (bannerTime) bannerTime.textContent = meta;
-}
-
-function maybeShowUpdateBanner() {
-  var banner = document.getElementById('updateBanner');
-  if (!banner) return;
-  try {
-    var lastSeen = window.localStorage.getItem(VERSION_STORAGE_KEY);
-    if (lastSeen !== getAppInfo().version) {
-      banner.removeAttribute('hidden');
-      banner.classList.add('show');
-    } else {
-      banner.setAttribute('hidden', '');
-      banner.classList.remove('show');
-    }
-  } catch (e) {
-    banner.setAttribute('hidden', '');
-    banner.classList.remove('show');
-  }
-}
-
-function dismissUpdateBanner() {
-  var banner = document.getElementById('updateBanner');
-  if (banner) {
-    banner.setAttribute('hidden', '');
-    banner.classList.remove('show');
-  }
-  try { window.localStorage.setItem(VERSION_STORAGE_KEY, getAppInfo().version); } catch (e) {}
 }
 
 var PAYMENT_METHODS = ['Cash', 'Venmo', 'Zelle', 'Check'];
@@ -124,7 +97,6 @@ function switchScreen(screenName) {
   document.querySelectorAll('.screen').forEach(function (element) { element.classList.remove('active'); });
   document.getElementById('screen-' + screenName).classList.add('active');
   if (screenName === 'settings') { renderVersionInfo(); renderDataStats(); }
-  if (screenName === 'home') maybeShowUpdateBanner();
   document.querySelectorAll('.nav-item').forEach(function (element) { element.classList.remove('active'); });
   var activeNav = document.querySelector('.nav-item[data-screen="' + screenName + '"]');
   if (activeNav) activeNav.classList.add('active');
@@ -554,9 +526,7 @@ function initDateInputs() {
 
 document.addEventListener('DOMContentLoaded', function () {
   renderVersionInfo();
-  maybeShowUpdateBanner();
-  var bannerClose = document.getElementById('updateBannerClose');
-  if (bannerClose) bannerClose.addEventListener('click', dismissUpdateBanner);
+  announceNewVersion();
 
   initDates();
   initDateInputs();
@@ -577,7 +547,10 @@ window.addEventListener('hashchange', function () {
 
 document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
   overlay.addEventListener('click', function (event) {
-    if (event.target === this) this.classList.remove('show');
+    if (event.target === this) {
+      if (this.id === 'updateModal') { dismissUpdateModal(); return; }
+      this.classList.remove('show');
+    }
   });
 });
 
@@ -589,10 +562,145 @@ function showToast(message, type) {
   setTimeout(function () { toast.classList.remove('show'); }, 3200);
 }
 
-if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./service-worker.js').catch(function () {
-      // The visual demo still works without offline installation support.
-    });
+/* ===== Update popup (app open + settings) ===== */
+var swRegistration = null;
+var hadControllerAtLoad = false;
+
+function getRegistration() {
+  return swRegistration;
+}
+
+function announceNewVersion() {
+  var info = getAppInfo();
+  var lastSeen = null;
+  try { lastSeen = window.localStorage.getItem(VERSION_STORAGE_KEY); } catch (e) {}
+  if (lastSeen === null) {
+    // First-ever open on this device — not an update.
+    try { window.localStorage.setItem(VERSION_STORAGE_KEY, info.version); } catch (e) {}
+    return;
+  }
+  if (lastSeen !== info.version) {
+    showUpdatePopup('announce');
+  }
+}
+
+function showUpdatePopup(mode) {
+  var modal = document.getElementById('updateModal');
+  if (!modal) return;
+  var info = getAppInfo();
+  var isPending = mode === 'pending';
+  var titleEl = document.getElementById('updateModalTitle');
+  if (titleEl) titleEl.textContent = isPending ? '새 버전 업데이트가 준비되었습니다' : '앱이 업데이트되었습니다';
+  var timeEl = document.getElementById('updateModalTime');
+  if (timeEl) timeEl.textContent = 'v' + info.version + ' · ' + formatUpdateMeta(info.updatedAt);
+  var hintEl = document.getElementById('updateModalHint');
+  if (hintEl) {
+    hintEl.textContent = isPending
+      ? '지금 업데이트를 누르면 앱이 자동으로 새로고침됩니다. 저장된 데이터는 그대로 유지됩니다.'
+      : '새 버전(v' + info.version + ')이 적용되었습니다. 저장된 데이터는 그대로 유지됩니다.';
+  }
+  var primary = document.getElementById('updateModalPrimary');
+  if (primary) {
+    primary.textContent = isPending ? '지금 업데이트' : '확인';
+    primary.setAttribute('onclick', isPending ? 'applyUpdate()' : 'dismissUpdateModal()');
+  }
+  var secondary = document.getElementById('updateModalSecondary');
+  if (secondary) {
+    if (isPending) {
+      secondary.style.display = '';
+      secondary.textContent = '나중에';
+      secondary.setAttribute('onclick', 'dismissUpdateModal()');
+    } else {
+      secondary.style.display = 'none';
+    }
+  }
+  modal.removeAttribute('hidden');
+  modal.classList.add('show');
+  modal.dataset.mode = mode;
+}
+
+function dismissUpdateModal() {
+  var modal = document.getElementById('updateModal');
+  if (!modal) return;
+  modal.setAttribute('hidden', '');
+  modal.classList.remove('show');
+  try { window.localStorage.setItem(VERSION_STORAGE_KEY, getAppInfo().version); } catch (e) {}
+}
+
+function waitForWaitingWorker(registration, timeoutMs) {
+  return new Promise(function (resolve) {
+    if (registration && registration.waiting) return resolve(registration.waiting);
+    var start = Date.now();
+    var iv = setInterval(function () {
+      if (registration && registration.waiting) {
+        clearInterval(iv);
+        resolve(registration.waiting);
+      } else if (Date.now() - start >= (timeoutMs || 3000)) {
+        clearInterval(iv);
+        resolve(null);
+      }
+    }, 250);
   });
 }
+
+function applyUpdate() {
+  var registration = getRegistration();
+  if (registration && registration.waiting) {
+    showToast('업데이트 적용 중...', '');
+    registration.waiting.postMessage('SKIP_WAITING');
+    return;
+  }
+  // Nothing pending — the current page is already the latest version.
+  dismissUpdateModal();
+}
+
+async function checkForUpdate() {
+  var registration = getRegistration();
+  if (!registration) {
+    showToast('업데이트 확인을 지원하지 않는 환경입니다.', 'error');
+    return;
+  }
+  if (registration.waiting) {
+    showToast('업데이트 적용 중...', '');
+    registration.waiting.postMessage('SKIP_WAITING');
+    return;
+  }
+  showToast('업데이트 확인 중...', '');
+  try { await registration.update(); } catch (e) {}
+  var waiting = await waitForWaitingWorker(registration, 4000);
+  if (waiting) {
+    showUpdatePopup('pending');
+  } else {
+    showToast('이미 최신 버전입니다 (v' + getAppInfo().version + ')', 'success');
+  }
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || window.location.protocol === 'file:') return;
+  hadControllerAtLoad = !!navigator.serviceWorker.controller;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js').then(function (registration) {
+      swRegistration = registration;
+      if (registration.waiting) showUpdatePopup('pending');
+      registration.onupdatefound = function () {
+        var newWorker = registration.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', function () {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            showUpdatePopup('pending');
+          }
+        });
+      };
+      setTimeout(function () {
+        if (registration.waiting) showUpdatePopup('pending');
+      }, 1500);
+    }).catch(function () {
+      // The app still works without offline installation support.
+    });
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadControllerAtLoad) window.location.reload();
+  });
+}
+
+registerServiceWorker();
