@@ -732,6 +732,12 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10b981">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="JenBiz.png" type="image/png">
+<link rel="apple-touch-icon" href="JenBiz-192.png">
 </head>
 <body>
 <!-- Visual demo only. All amounts are fake. No real financial data is included. -->
@@ -1383,6 +1389,15 @@ document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
     if (event.target === this) this.classList.remove('show');
   });
 });
+
+
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js').catch(function () {
+      // The visual demo still works without offline installation support.
+    });
+  });
+}
 
 </script>
 </body>

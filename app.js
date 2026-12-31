@@ -416,3 +416,12 @@ document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
     if (event.target === this) this.classList.remove('show');
   });
 });
+
+
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js').catch(function () {
+      // The visual demo still works without offline installation support.
+    });
+  });
+}
