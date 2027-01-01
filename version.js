@@ -3,5 +3,5 @@
  * APP_UPDATED_AT is the release moment in UTC (ISO 8601).
  * It is displayed in the app in US Eastern time (America/New_York).
  */
-var APP_VERSION = '1.2.1';
-var APP_UPDATED_AT = '2026-12-31T19:00:00Z';
+var APP_VERSION = '1.2.2';
+var APP_UPDATED_AT = '2026-12-31T22:00:00Z';

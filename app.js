@@ -526,6 +526,7 @@ function initDateInputs() {
 
 document.addEventListener('DOMContentLoaded', function () {
   renderVersionInfo();
+  requestPersistentStorage();
   announceNewVersion();
 
   initDates();
@@ -560,6 +561,17 @@ function showToast(message, type) {
   toast.className = 'toast ' + (type || '');
   requestAnimationFrame(function () { toast.classList.add('show'); });
   setTimeout(function () { toast.classList.remove('show'); }, 3200);
+}
+
+/* ===== Persistent storage request ===== */
+function requestPersistentStorage() {
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().then(function (granted) {
+        if (granted) showToast('안정적인 저장 모드가 활성화되었습니다', 'success');
+      }).catch(function () {});
+    }
+  } catch (e) {}
 }
 
 /* ===== Update popup (app open + settings) ===== */

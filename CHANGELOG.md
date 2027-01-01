@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.2] - 2026-12-31 (EST, America/New_York)
+
+- Added a `navigator.storage.persist()` request on app start so the device is asked to keep the app's IndexedDB data persistent (not evicted under storage pressure).
+- App version bumped for the new storage mode.
+
 ## [1.2.1] - 2026-12-31 (EST, America/New_York)
 
 - Added an update popup on app open whenever the app version changes — "앱이 업데이트되었습니다" with the version, release time (US Eastern, Philadelphia) and a 확인 button.
