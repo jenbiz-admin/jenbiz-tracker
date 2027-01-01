@@ -193,8 +193,8 @@
     </div>
 
     <div class="import-actions">
-      <button class="btn btn-primary" onclick="exportAllData()">내보내기 (CSV)</button>
-      <button class="btn btn-outline" onclick="loadDemoData()">데모 데이터 추가</button>
+      <button class="btn btn-primary" id="exportBtn" onclick="exportAllData()">내보내기 (백업 CSV)</button>
+      <p class="settings-export-hint">iPhone/iPad에서는 공유 시트로 바로 파일까지 전송할 수 있어요. 데스크톱에서는 다운로드로 저장됩니다.</p>
       <button class="btn btn-danger" onclick="clearAllData()">데이터 삭제</button>
     </div>
     <p class="settings-footnote" style="text-align:left">⚠️ 데이터는 이 기기(IndexedDB)에만 저장됩니다. 백업은 내보내기를 이용해 주세요. GitHub에는 절대 포함되지 않습니다.</p>

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.3] - 2026-12-31 (EST, America/New_York)
+
+- Removed the demo-data loader — the app now contains only your real data.
+- Settings export reworked into the manual-backup flow: the export button shares the 3 CSV files via the native share sheet when available (e.g. iPhone/iPad → Files/Google Drive), falling back to a regular download.
+- Added an export hint in Settings.
+
 ## [1.2.2] - 2026-12-31 (EST, America/New_York)
 
 - Added a `navigator.storage.persist()` request on app start so the device is asked to keep the app's IndexedDB data persistent (not evicted under storage pressure).

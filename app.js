@@ -448,17 +448,38 @@ async function onImportFile(input, type) {
 }
 
 async function exportAllData() {
+  var button = document.getElementById('exportBtn');
   try {
+    if (button) { button.disabled = true; }
+    showToast('CSV 준비 중...', '');
     var incomeCsv = await exportStore('incomeRecords');
     var expenseCsv = await exportStore('expenseRecords');
     var fixedCsv = await exportStore('fixedExpenseRecords');
     var date = todayStr();
+    var files = [
+      new File([incomeCsv], 'jenbiz-income-' + date + '.csv', { type: 'text/csv;charset=utf-8' }),
+      new File([expenseCsv], 'jenbiz-expense-' + date + '.csv', { type: 'text/csv;charset=utf-8' }),
+      new File([fixedCsv], 'jenbiz-fixed-expenses-' + date + '.csv', { type: 'text/csv;charset=utf-8' })
+    ];
+    var canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: files });
+    if (canShareFiles && navigator.share) {
+      try {
+        await navigator.share({ files: files, title: 'JenBiz Tracker — 백업', text: 'JenBiz Tracker 백업 CSV (' + date + ')' });
+        showToast('CSV 내보내기 완료', 'success');
+        return;
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') return; // user cancelled the share sheet
+        showToast('공유 실패 — 다운로드로 대체합니다.', 'error');
+      }
+    }
     downloadFile('jenbiz-income-' + date + '.csv', incomeCsv);
     downloadFile('jenbiz-expense-' + date + '.csv', expenseCsv);
     downloadFile('jenbiz-fixed-expenses-' + date + '.csv', fixedCsv);
-    showToast('CSV export 완료 (3개 파일)', 'success');
+    showToast('CSV 내보내기 완료 (3개 파일)', 'success');
   } catch (err) {
-    showToast('Export failed: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+    showToast('내보내기 실패: ' + (err && err.message ? err.message : 'unknown error'), 'error');
+  } finally {
+    if (button) { button.disabled = false; }
   }
 }
 
@@ -468,32 +489,6 @@ async function clearAllData() {
   await clearStore('expenseRecords');
   await clearStore('fixedExpenseRecords');
   showToast('모든 데이터가 삭제되었습니다.', 'success');
-  refreshAfterSave();
-}
-
-async function loadDemoData() {
-  if (!confirm('데모 데이터를 불러오면 기존 데이터는 유지됩니다. 데모 데이터를 추가하시겠습니까?')) return;
-  var inc = [
-    { date: '2026-07-15', Cash: 400, Venmo: 300, Zelle: 200, Check: 100, total: 1000, timestamp: new Date().toISOString() },
-    { date: '2026-08-17', Cash: 500, Venmo: 200, Zelle: 300, Check: 100, total: 1100, timestamp: new Date().toISOString() },
-    { date: '2026-09-12', Cash: 600, Venmo: 400, Zelle: 100, Check: 200, total: 1300, timestamp: new Date().toISOString() },
-    { date: '2026-10-28', Cash: 700, Venmo: 500, Zelle: 200, Check: 300, total: 1700, timestamp: new Date().toISOString() },
-    { date: '2026-11-15', Cash: 800, Venmo: 400, Zelle: 300, Check: 200, total: 1700, timestamp: new Date().toISOString() },
-    { date: '2026-12-01', Cash: 500, Venmo: 300, Zelle: 200, Check: 100, total: 1100, timestamp: new Date().toISOString() },
-    { date: '2026-12-15', Cash: 400, Venmo: 300, Zelle: 200, Check: 100, total: 1000, timestamp: new Date().toISOString() },
-    { date: '2026-12-28', Cash: 100, Venmo: 0, Zelle: 100, Check: 0, total: 200, timestamp: new Date().toISOString() }
-  ];
-  var exp = [];
-  ['2026-07-05', '2026-08-17', '2026-09-12', '2026-10-28', '2026-11-15', '2026-12-01', '2026-12-15', '2026-12-28'].forEach(function (d, idx) {
-    exp.push({ id: d + '|Fixed Expenses', date: d, category: 'Fixed Expenses', amount: 200, note: 'Demo', timestamp: new Date().toISOString() });
-    exp.push({ id: d + '|Materials', date: d, category: 'Materials', amount: 30 + idx * 5, note: 'Demo', timestamp: new Date().toISOString() });
-    exp.push({ id: d + '|Gas & Fuel', date: d, category: 'Gas & Fuel', amount: 40, note: 'Demo', timestamp: new Date().toISOString() });
-    exp.push({ id: d + '|Meals', date: d, category: 'Meals', amount: 50, note: 'Demo', timestamp: new Date().toISOString() });
-    exp.push({ id: d + '|Other', date: d, category: 'Other', amount: 20, note: 'Demo', timestamp: new Date().toISOString() });
-  });
-  await putAll('incomeRecords', inc);
-  await putAll('expenseRecords', exp);
-  showToast('데모 데이터 추가 완료 (8일분)', 'success');
   refreshAfterSave();
 }
 

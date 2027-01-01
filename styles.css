@@ -959,3 +959,14 @@ body {
   margin: 8px 0 0;
   text-align: center;
 }
+
+/* ---------- Settings export hint ---------- */
+.settings-export-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 1.6;
+  margin: -2px 0 0;
+  text-align: center;
+}
+#exportBtn:disabled { opacity: 0.6; cursor: not-allowed; }
