@@ -4,7 +4,7 @@
  * The service worker activates automatically; the app shows an update popup
  * ("앱이 업데이트되었습니다") whenever the version changes.
  */
-const CACHE_VERSION = 'jenbiz-v7';
+const CACHE_VERSION = 'jenbiz-v8';
 const APP_SHELL = [
   './',
   './index.html',

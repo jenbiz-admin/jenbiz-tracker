@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.4] - 2026-12-31 (EST, America/New_York)
+
+- Export now prepares the 3 backup CSVs ahead of time so the iPhone share sheet opens instantly on tap; in the share sheet, pick Google Drive, choose a folder, and tap Upload to save the CSVs there.
+- Settings hint rewritten for phone use only (removed desktop wording); falls back to plain downloads when the share sheet is unavailable.
+
 ## [1.2.3] - 2026-12-31 (EST, America/New_York)
 
 - Removed the demo-data loader — the app now contains only your real data.
