@@ -96,7 +96,7 @@ function switchScreen(screenName) {
   state.currentScreen = screenName;
   document.querySelectorAll('.screen').forEach(function (element) { element.classList.remove('active'); });
   document.getElementById('screen-' + screenName).classList.add('active');
-  if (screenName === 'settings') { renderVersionInfo(); renderDataStats(); }
+  if (screenName === 'settings') { renderVersionInfo(); renderDataStats(); prepareExportCache(); }
   document.querySelectorAll('.nav-item').forEach(function (element) { element.classList.remove('active'); });
   var activeNav = document.querySelector('.nav-item[data-screen="' + screenName + '"]');
   if (activeNav) activeNav.classList.add('active');
@@ -193,6 +193,7 @@ function saveExpense() {
 }
 
 function refreshAfterSave() {
+  prepareExportCache();
   var date = document.getElementById('incomeDate').value || todayStr();
   loadDayData(date);
   loadHomeData();
@@ -447,41 +448,87 @@ async function onImportFile(input, type) {
   input.value = '';
 }
 
-async function exportAllData() {
-  var button = document.getElementById('exportBtn');
+/* The 3 backup CSVs are built ahead of time (right after the app loads and
+   after every save) so that tapping the export button can open the iPhone
+   share sheet immediately, inside the tap itself. iOS requires the share
+   call to happen directly in the tap handler — waiting for database reads
+   first can make it fail. */
+var exportCache = null;
+
+async function prepareExportCache() {
   try {
-    if (button) { button.disabled = true; }
-    showToast('CSV 준비 중...', '');
-    var incomeCsv = await exportStore('incomeRecords');
-    var expenseCsv = await exportStore('expenseRecords');
-    var fixedCsv = await exportStore('fixedExpenseRecords');
-    var date = todayStr();
-    var files = [
-      new File([incomeCsv], 'jenbiz-income-' + date + '.csv', { type: 'text/csv;charset=utf-8' }),
-      new File([expenseCsv], 'jenbiz-expense-' + date + '.csv', { type: 'text/csv;charset=utf-8' }),
-      new File([fixedCsv], 'jenbiz-fixed-expenses-' + date + '.csv', { type: 'text/csv;charset=utf-8' })
-    ];
-    var canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: files });
-    if (canShareFiles && navigator.share) {
-      try {
-        // Do NOT pass title or text: on iOS, passing title or text causes Google Drive to receive Text.txt instead of CSV files
-        await navigator.share({ files: files });
-        showToast('구글 드라이브 / 공유 완료', 'success');
-        return;
-      } catch (shareErr) {
-        if (shareErr && shareErr.name === 'AbortError') return; // user cancelled the share sheet
-        showToast('공유 창 취소 또는 실패 — 파일로 저장합니다.', 'error');
-      }
-    }
-    downloadFile('jenbiz-income-' + date + '.csv', incomeCsv);
-    downloadFile('jenbiz-expense-' + date + '.csv', expenseCsv);
-    downloadFile('jenbiz-fixed-expenses-' + date + '.csv', fixedCsv);
-    showToast('CSV 내보내기 완료 (3개 파일)', 'success');
+    exportCache = {
+      date: todayStr(),
+      income: await exportStore('incomeRecords'),
+      expense: await exportStore('expenseRecords'),
+      fixed: await exportStore('fixedExpenseRecords')
+    };
   } catch (err) {
-    showToast('내보내기 실패: ' + (err && err.message ? err.message : 'unknown error'), 'error');
-  } finally {
-    if (button) { button.disabled = false; }
+    exportCache = null;
   }
+}
+
+function buildExportFiles(cache) {
+  return [
+    new File([cache.income], 'jenbiz-income-' + cache.date + '.csv', { type: 'text/csv' }),
+    new File([cache.expense], 'jenbiz-expense-' + cache.date + '.csv', { type: 'text/csv' }),
+    new File([cache.fixed], 'jenbiz-fixed-expenses-' + cache.date + '.csv', { type: 'text/csv' })
+  ];
+}
+
+function downloadExportFiles(cache) {
+  downloadFile('jenbiz-income-' + cache.date + '.csv', cache.income);
+  downloadFile('jenbiz-expense-' + cache.date + '.csv', cache.expense);
+  downloadFile('jenbiz-fixed-expenses-' + cache.date + '.csv', cache.fixed);
+}
+
+function exportAllData() {
+  var button = document.getElementById('exportBtn');
+  function done() { if (button) { button.disabled = false; } }
+  if (button) { button.disabled = true; }
+
+  function attemptShare(cache) {
+    var files = buildExportFiles(cache);
+    var canShareFiles = false;
+    try {
+      canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: files });
+    } catch (err) {
+      canShareFiles = false;
+    }
+    if (canShareFiles && typeof navigator.share === 'function') {
+      navigator.share({ files: files }).then(function () {
+        showToast('공유 화면에서 선택한 곳에 저장했습니다.', 'success');
+        done();
+      }).catch(function (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') { done(); return; }
+        downloadExportFiles(cache);
+        showToast('공유 화면을 못 열어서 다운로드로 저장했습니다.', 'error');
+        done();
+      });
+      return true;
+    }
+    return false;
+  }
+
+  if (exportCache) {
+    if (!attemptShare(exportCache)) {
+      downloadExportFiles(exportCache);
+      showToast('CSV 파일 3개를 다운로드했습니다.', 'success');
+      done();
+    }
+    return;
+  }
+
+  showToast('CSV 준비 중...', '');
+  prepareExportCache().then(function () {
+    if (exportCache) {
+      downloadExportFiles(exportCache);
+      showToast('CSV 파일 3개를 다운로드했습니다.', 'success');
+    } else {
+      showToast('내보내기 실패: 데이터를 읽지 못했습니다.', 'error');
+    }
+    done();
+  });
 }
 
 async function clearAllData() {
@@ -533,6 +580,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   Promise.all([loadDayData(todayStr()), loadHomeData(), loadMonthlyData(), loadYearlyData(), initFixedExpenseList()]).then(function () {
     renderDataStats();
+    prepareExportCache();
   }).catch(function (err) {
     showToast('Init failed: ' + (err && err.message ? err.message : ''), 'error');
   });

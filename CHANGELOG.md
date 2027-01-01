@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.5] - 2026-12-31 (EST, America/New_York)
+
+- Backup CSVs are now prepared ahead of time (on app load and after every save) so the iPhone share sheet opens instantly when the export button is tapped — iOS needs the share call inside the tap itself.
+- Export button relabeled to "구글 드라이브로 백업 (CSV 내보내기)"; in the share sheet choose Google Drive, pick a folder, and tap Upload. Falls back to downloads when sharing is unavailable.
+
 ## [1.2.4] - 2026-12-31 (EST, America/New_York)
 
 - Focused mobile backup on direct Google Drive folder saving via iOS Share Sheet.
