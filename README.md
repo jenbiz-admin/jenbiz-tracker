@@ -104,7 +104,7 @@ open http://localhost:8000
 ## Android/iPhone 설치 · Install
 
 1. 위와 같이 실행 → 홈 화면 아이콘으로 앱 바로 열기
-2. iOS: Safari → 공유 → **홈 화면에 추가**
+2. iOS: Chrome 또는 Safari → 공유 → **홈 화면에 추가**
 3. Android: Chrome → ⋮ → **홈 화면에 추가**
 
 설치된 앱은 오프라인에서도 동작합니다.

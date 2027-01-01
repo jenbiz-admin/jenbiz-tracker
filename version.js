@@ -4,4 +4,4 @@
  * It is displayed in the app in US Eastern time (America/New_York).
  */
 var APP_VERSION = '1.2.4';
-var APP_UPDATED_AT = '2026-12-31T23:45:00Z';
+var APP_UPDATED_AT = '2027-01-01T01:50:00Z';

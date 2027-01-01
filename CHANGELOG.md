@@ -4,8 +4,9 @@ All notable changes to this project are documented here.
 
 ## [1.2.4] - 2026-12-31 (EST, America/New_York)
 
-- Export now prepares the 3 backup CSVs ahead of time so the iPhone share sheet opens instantly on tap; in the share sheet, pick Google Drive, choose a folder, and tap Upload to save the CSVs there.
-- Settings hint rewritten for phone use only (removed desktop wording); falls back to plain downloads when the share sheet is unavailable.
+- Focused mobile backup on direct Google Drive folder saving via iOS Share Sheet.
+- Removed title/text from navigator.share payload so iOS Google Drive receives the actual CSV files instead of a text snippet.
+- Clarified button label to "구글 드라이브로 백업 (CSV 내보내기)" and updated hint text for phone users.
 
 ## [1.2.3] - 2026-12-31 (EST, America/New_York)
 
